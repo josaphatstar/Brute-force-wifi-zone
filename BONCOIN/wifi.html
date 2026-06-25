@@ -1,0 +1,51 @@
+
+<!--
+
+document.getElementById('title').innerHTML = window.location.hostname + " > login";
+
+document.login.username.focus();
+
+var infologin = document.getElementById('infologin');
+infologin.innerHTML  = "Masukkan Kode Voucher kemudian klik login.";
+
+// login page 2 mode by Laksamadi Guko
+var username = document.login.username;
+var password = document.login.password;
+
+username.placeholder = "KODE VOUCHER";
+
+
+function harga(){
+  harga.display = "none";
+}
+
+// set password = username
+function setpass(){
+  var user = username.value		
+  password.value = user;
+}
+
+username.onkeyup = setpass; 
+ 
+
+
+// change to voucher mode
+function voucher(){
+  username.focus();
+  username.onchange = setpass;
+  username.placeholder = "KODE VOUCHER";
+  username.style = "border-radius:3px;"
+  password.type = "hidden";
+  infologin.innerHTML  = "Masukkan Kode Voucher kemudian klik login.";
+}
+
+// change to member mode
+function member(){
+  username.focus();
+  username.onchange = "";
+  username.placeholder = "Username";
+  username.style = "border-radius:3px 3px 0px 0px;"
+  password.type= "password";
+  infologin.innerHTML  = "Masukkan Username dan Password kemudian klik login.";
+}
+//-->
