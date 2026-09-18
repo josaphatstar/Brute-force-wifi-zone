@@ -422,7 +422,7 @@ body {
   border-radius: 4px;
 }
 
-/* Éditeur de positions interactif */
+/* Positions editor */
 .positions-editor {
   display: flex;
   gap: 6px;
@@ -546,7 +546,7 @@ body {
   accent-color: var(--nuxt-green);
 }
 
-/* Test Action */
+/* Saisie dans le champ & test */
 .test-inject-row {
   display: flex;
   gap: 8px;
@@ -591,7 +591,7 @@ body {
   border-color: var(--nuxt-green);
 }
 
-/* Bouton principal Valider et Sélectionner le suivant */
+/* Bouton principal Valider */
 .btn-validate-next {
   background: var(--nuxt-green);
   color: #022c22;
@@ -614,6 +614,31 @@ body {
   background: var(--nuxt-green-dark);
   color: #fff;
   transform: translateY(-1px);
+}
+
+/* Bouton Pointer un 2e champ */
+.btn-add-second {
+  background: #172033;
+  color: var(--nuxt-green);
+  border: 1px dashed rgba(0, 220, 130, 0.4);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  margin-top: 6px;
+}
+
+.btn-add-second:hover {
+  background: rgba(0, 220, 130, 0.15);
+  border-color: var(--nuxt-green);
+  box-shadow: 0 0 12px var(--nuxt-green-glow);
 }
 
 /* Section récapitulative des champs validés */

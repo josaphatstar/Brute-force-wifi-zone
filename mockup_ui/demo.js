@@ -4,11 +4,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const hoverTagText = document.getElementById("hoverTagText");
   const hoverSizeText = document.getElementById("hoverSizeText");
 
-  // Panneau
+  // Panneau & Boutons de pointage
   const sessionBadge = document.getElementById("sessionBadge");
   const activeBadgeText = document.getElementById("activeBadgeText");
   const targetElementCode = document.getElementById("targetElementCode");
   const targetTypePill = document.getElementById("targetTypePill");
+  const btnTopPointer = document.getElementById("btnTopPointer");
+  const topPointerLabel = document.getElementById("topPointerLabel");
   const btnRePick = document.getElementById("btnRePick");
 
   // Constructeur de positions
@@ -24,7 +26,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const syncOptionRow = document.getElementById("syncOptionRow");
   const chkSyncSameValue = document.getElementById("chkSyncSameValue");
   const btnTestInject = document.getElementById("btnTestInject");
-  const btnValidateAndPickNext = document.getElementById("btnValidateAndPickNext");
+  const btnValidate = document.getElementById("btnValidate");
+  const btnAddSecondField = document.getElementById("btnAddSecondField");
 
   // Champs validés
   const configuredList = document.getElementById("configuredList");
@@ -35,8 +38,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let isPicking = false;
   let currentTargetEl = document.getElementById("inputUsername");
   let validatedFields = [];
+  const MAX_FIELDS = 2;
 
-  // Modèle de positions par défaut (Motif classique des tickets 4wXXD)
+  // Modèle de positions par défaut (Motif classique 4wXXD)
   const defaultPositions = [
     { type: "fixed", label: "4", val: "4", count: 1 },
     { type: "fixed", label: "w", val: "w", count: 1 },
@@ -46,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
   ];
   let currentPositions = JSON.parse(JSON.stringify(defaultPositions));
 
-  // Échantillons de démonstration conformes aux tickets réels
+  // Échantillons de démonstration
   const sampleCodes = ["4wab2", "4wfc2", "4wgm8", "4wzr6", "4wpt7", "4wkd3", "4wgd7"];
   let sampleIndex = 0;
 
@@ -62,7 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
     totalCombinationsText.textContent = total.toLocaleString("fr-FR");
   }
 
-  // Rendu de l'éditeur visuel de positions
+  // Rendu de l'éditeur de positions
   function renderPositions() {
     positionsEditor.innerHTML = "";
     currentPositions.forEach((pos, idx) => {
@@ -76,7 +80,6 @@ document.addEventListener("DOMContentLoaded", () => {
         <button class="pos-chip ${typeClass}" title="Cliquer pour modifier">${pos.label}</button>
       `;
 
-      // Clic sur une puce pour changer rapidement de type (Fixe -> Minuscule -> Chiffre)
       slot.querySelector(".pos-chip").addEventListener("click", () => {
         if (pos.type === "fixed") {
           pos.type = "lower";
@@ -102,7 +105,6 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCombinatorics();
   }
 
-  // Génération d'une valeur candidate conforme
   function generateCandidate() {
     patternPreviewCode.textContent = sampleCodes[sampleIndex % sampleCodes.length];
   }
@@ -112,7 +114,6 @@ document.addEventListener("DOMContentLoaded", () => {
     generateCandidate();
   });
 
-  // Ajouter une position supplémentaire
   btnAddPos.addEventListener("click", () => {
     currentPositions.push({
       type: "digit",
@@ -124,14 +125,13 @@ document.addEventListener("DOMContentLoaded", () => {
     generateCandidate();
   });
 
-  // Réinitialiser au motif par défaut
   btnResetPos.addEventListener("click", () => {
     currentPositions = JSON.parse(JSON.stringify(defaultPositions));
     renderPositions();
     generateCandidate();
   });
 
-  // Mise à jour de l'élément cible affiché
+  // Mise à jour de l'affichage de la cible en cours
   function updateTargetDisplay(el) {
     currentTargetEl = el;
 
@@ -151,17 +151,18 @@ document.addEventListener("DOMContentLoaded", () => {
     targetElementCode.textContent = `<${tag}${identifier}>`;
     targetTypePill.textContent = type;
 
-    // Affiche l'option de liaison uniquement pour le mot de passe
-    if (validatedFields.length > 0 && (type === "password" || tag === "input")) {
+    // Si on est sur le 2e champ, afficher l'option de liaison
+    if (validatedFields.length === 1) {
       syncOptionRow.style.display = "flex";
     } else {
       syncOptionRow.style.display = "none";
     }
 
-    sessionBadge.textContent = `Champ #${validatedFields.length + 1}`;
+    sessionBadge.textContent = `${validatedFields.length + 1} / ${MAX_FIELDS} max`;
+    activeBadgeText.textContent = `Champ #${validatedFields.length + 1} en cours`;
   }
 
-  // Test de saisie immédiat dans le champ
+  // Saisie dans le champ actif
   btnTestInject.addEventListener("click", () => {
     if (!currentTargetEl) return;
 
@@ -171,10 +172,18 @@ document.addEventListener("DOMContentLoaded", () => {
     // Effet flash vert
     currentTargetEl.classList.add("flash-inject");
     setTimeout(() => currentTargetEl.classList.remove("flash-inject"), 300);
+
+    // Si liaison automatique cochée et champ 2 existant
+    if (validatedFields.length === 0 && chkSyncSameValue.checked) {
+      const passEl = document.getElementById("inputPassword");
+      if (passEl && passEl.classList.contains("validated-target")) {
+        passEl.value = val;
+      }
+    }
   });
 
-  // Validation du champ actuel et passage au suivant
-  btnValidateAndPickNext.addEventListener("click", () => {
+  // Bouton "✔ Valider"
+  btnValidate.addEventListener("click", () => {
     if (!currentTargetEl) return;
 
     const selectorText = targetElementCode.textContent;
@@ -190,38 +199,79 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     renderValidatedList();
-    startPickingNext();
+
+    // Gestion 1 à 2 champs max
+    if (validatedFields.length < MAX_FIELDS) {
+      // 1er champ validé : on affiche le bouton pour ajouter le 2e champ optionnel
+      btnAddSecondField.style.display = "flex";
+      // On déclenche automatiquement le mode pointer pour le 2e champ
+      startPicking();
+    } else {
+      // 2 champs validés : terminé
+      btnAddSecondField.style.display = "none";
+      btnValidate.disabled = true;
+      btnValidate.style.opacity = "0.5";
+      btnValidate.innerHTML = `<span>✔</span> 2 champs validés (Complet)`;
+      sessionBadge.textContent = "2 / 2 (Complet)";
+      activeBadgeText.textContent = "Tous les champs configurés";
+    }
   });
 
-  // Mode sélection visuelle sur la page
-  function startPickingNext() {
+  // Déclencheurs du mode Pointer
+  btnTopPointer.addEventListener("click", () => {
+    if (isPicking) {
+      stopPicking(null);
+    } else {
+      startPicking();
+    }
+  });
+
+  btnRePick.addEventListener("click", () => {
+    startPicking();
+  });
+
+  btnAddSecondField.addEventListener("click", () => {
+    startPicking();
+  });
+
+  // Activation du mode Pointer (Style Nuxt DevTools)
+  function startPicking() {
     isPicking = true;
-    btnValidateAndPickNext.style.background = "#172033";
-    btnValidateAndPickNext.style.color = "var(--nuxt-green)";
-    btnValidateAndPickNext.innerHTML = `<span>⌖</span> Pointez le champ suivant sur la page (ou Échap)`;
+
+    // Mise à jour visuelle des boutons
+    btnTopPointer.classList.add("active");
+    topPointerLabel.textContent = "Actif (Échap)";
+    btnRePick.textContent = "Survolez la page...";
+    btnRePick.style.color = "var(--nuxt-green)";
+    btnRePick.style.borderColor = "var(--nuxt-green)";
+
     webpageCanvas.style.cursor = "crosshair";
   }
 
+  // Désactivation du mode Pointer
   function stopPicking(newSelectedEl) {
     isPicking = false;
     webpageCanvas.style.cursor = "default";
     devtoolsHoverBox.style.display = "none";
 
-    btnValidateAndPickNext.style.background = "var(--nuxt-green)";
-    btnValidateAndPickNext.style.color = "#022c22";
+    btnTopPointer.classList.remove("active");
+    topPointerLabel.textContent = "Pointer";
+    btnRePick.textContent = "⌖ Pointer";
+    btnRePick.style.color = "";
+    btnRePick.style.borderColor = "";
 
     if (newSelectedEl) {
-      activeBadgeText.textContent = `Champ #${validatedFields.length + 1} en cours`;
-      btnValidateAndPickNext.innerHTML = `<span>✔</span> Valider & Pointer le champ suivant`;
+      btnValidate.disabled = false;
+      btnValidate.style.opacity = "1";
+      btnValidate.innerHTML = `<span>✔</span> Valider`;
+
+      if (validatedFields.length === 1) {
+        btnAddSecondField.style.display = "none";
+      }
+
       updateTargetDisplay(newSelectedEl);
-    } else {
-      btnValidateAndPickNext.innerHTML = `<span>✔</span> Valider & Pointer le champ suivant`;
     }
   }
-
-  btnRePick.addEventListener("click", () => {
-    startPickingNext();
-  });
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && isPicking) {
@@ -229,7 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Survol des éléments (Nuxt DevTools style)
+  // Survol des éléments : Cadre vert Nuxt DevTools avec tag et dimensions
   webpageCanvas.addEventListener("mousemove", (e) => {
     if (!isPicking) return;
 
@@ -257,6 +307,12 @@ document.addEventListener("DOMContentLoaded", () => {
     hoverSizeText.textContent = `${Math.round(targetRect.width)} × ${Math.round(targetRect.height)}`;
   });
 
+  webpageCanvas.addEventListener("mouseleave", () => {
+    if (isPicking) {
+      devtoolsHoverBox.style.display = "none";
+    }
+  });
+
   // Clic pour sélectionner l'élément
   webpageCanvas.addEventListener("click", (e) => {
     if (!isPicking) return;
@@ -271,7 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
     stopPicking(target);
   });
 
-  // Rendu des champs validés
+  // Rendu de la liste des champs validés
   function renderValidatedList() {
     configuredCount.textContent = validatedFields.length;
     if (validatedFields.length > 0) {
@@ -297,7 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Tout réinitialiser
+  // Réinitialisation complète
   btnResetAll.addEventListener("click", () => {
     document.querySelectorAll(".form-control, .btn-portal-submit").forEach((item) => {
       item.classList.remove("active-target", "validated-target");
@@ -305,6 +361,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     validatedFields = [];
     renderValidatedList();
+
+    btnAddSecondField.style.display = "none";
+    btnValidate.disabled = false;
+    btnValidate.style.opacity = "1";
+    btnValidate.innerHTML = `<span>✔</span> Valider`;
+
     updateTargetDisplay(document.getElementById("inputUsername"));
   });
 

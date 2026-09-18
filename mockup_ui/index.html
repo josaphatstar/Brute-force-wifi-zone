@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nuxt DevTools Style - Workflow séquentiel complet</title>
+  <title>Nuxt DevTools Style - Configuration 1 à 2 champs max</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -71,33 +71,39 @@
     </div>
   </main>
 
-  <!-- ZONE 2 : Panneau Latéral (Workflow complet : Sélection séquentielle -> Constructeur de motif -> Saisie) -->
+  <!-- ZONE 2 : Panneau Latéral (1 à 2 champs max, Pointer, Saisie dans le champ, Valider) -->
   <aside class="devtools-panel">
-    <!-- Header Nuxt DevTools -->
+    <!-- Header Nuxt DevTools avec bouton Pointer global -->
     <header class="devtools-header">
       <div class="brand">
         <span class="brand-logo">💚</span>
         <div class="brand-info">
           <span class="brand-name">Input Configurator</span>
-          <span class="brand-tag">Nuxt-DevTools Style</span>
+          <span class="brand-tag">1 à 2 champs max</span>
         </div>
       </div>
-      <span class="session-badge" id="sessionBadge">Étape 1 / Config</span>
+      <button id="btnTopPointer" class="btn-inspect-toggle" title="Activer le mode inspecteur sur la page">
+        <span class="inspect-icon">⌖</span>
+        <span id="topPointerLabel">Pointer</span>
+      </button>
     </header>
 
     <div class="panel-body">
       <!-- Section Cible Active -->
-      <section class="panel-section active-config-card">
+      <section class="panel-section active-config-card" id="activeCardSection">
         <div class="card-header-row">
           <span class="active-badge" id="activeBadgeText">Champ #1 en cours</span>
-          <button id="btnRePick" class="btn-icon-subtle" title="Pointer un autre élément sur la page">⌖ Re-pointer</button>
+          <span class="session-badge" id="sessionBadge">1 / 2 max</span>
         </div>
 
-        <!-- Cible détectée -->
+        <!-- Cible détectée avec bouton Pointer dédié -->
         <div class="selected-target-row">
-          <span class="tag-icon">⚡</span>
-          <code class="target-code" id="targetElementCode">&lt;input.username&gt;</code>
-          <span class="target-type-pill" id="targetTypePill">text</span>
+          <div class="target-meta">
+            <span class="tag-icon">⚡</span>
+            <code class="target-code" id="targetElementCode">&lt;input.username&gt;</code>
+            <span class="target-type-pill" id="targetTypePill">text</span>
+          </div>
+          <button id="btnRePick" class="btn-icon-subtle" title="Pointer un élément sur la page">⌖ Pointer</button>
         </div>
 
         <!-- Constructeur de motif interactif (Éditeur de positions) -->
@@ -114,8 +120,8 @@
 
           <!-- Options rapides d'ajout/suppression de position -->
           <div class="pos-actions-row">
-            <button id="btnAddPos" class="btn-chip-action" title="Ajouter un caractère au motif">+ Ajouter position</button>
-            <button id="btnResetPos" class="btn-chip-action btn-chip-reset" title="Réinitialiser au motif par défaut 4wXXD">Réinitialiser</button>
+            <button id="btnAddPos" class="btn-chip-action" title="Ajouter un caractère au motif">+ Position</button>
+            <button id="btnResetPos" class="btn-chip-action btn-chip-reset" title="Réinitialiser au motif 4wXXD">Réinitialiser</button>
           </div>
 
           <!-- Aperçu généré avec statistiques combinatoires -->
@@ -131,41 +137,46 @@
             </div>
           </div>
 
-          <!-- Option de liaison automatique pour le champ mot de passe -->
+          <!-- Option de liaison automatique si c'est le 2e champ -->
           <label class="sync-option" id="syncOptionRow" style="display: none;">
             <input type="checkbox" id="chkSyncSameValue" checked>
-            <span>Lier automatiquement à la valeur de l'Identifiant</span>
+            <span>Lier automatiquement à la valeur du Champ #1</span>
           </label>
         </div>
 
-        <!-- Test de saisie immédiate -->
+        <!-- Bouton Saisie dans le champ -->
         <div class="test-inject-row">
-          <button id="btnTestInject" class="btn-test-action">
-            <span>⚡</span> Tester la saisie dans le champ
+          <button id="btnTestInject" class="btn-test-action" title="Saisir la valeur candidate dans ce champ">
+            <span>⚡</span> Saisie dans le champ
           </button>
           <button id="btnNextPreviewVal" class="btn-cycle-preview" title="Générer un autre exemple">
             ↻
           </button>
         </div>
 
-        <!-- Bouton de validation qui déclenche la sélection du suivant -->
-        <button id="btnValidateAndPickNext" class="btn-validate-next">
-          <span>✔</span> Valider & Pointer le champ suivant
+        <!-- Bouton Valider -->
+        <button id="btnValidate" class="btn-validate-next">
+          <span>✔</span> Valider
         </button>
       </section>
 
-      <!-- Section des champs validés -->
+      <!-- Section des champs validés (1 à 2 champs max) -->
       <section class="panel-section">
         <div class="section-title-row">
-          <h4>Champs validés (<span id="configuredCount">0</span>)</h4>
+          <h4>Champs validés (<span id="configuredCount">0</span> / 2)</h4>
           <button id="btnResetAll" class="btn-text-danger" style="display: none;">Tout effacer</button>
         </div>
 
         <div id="configuredList" class="configured-list">
           <div class="empty-hint" id="emptyConfiguredHint">
-            Aucun champ validé. Validez le champ ci-dessus pour enregistrer sa configuration.
+            Aucun champ validé. Cliquez sur <strong>Valider</strong> pour enregistrer le champ ci-dessus.
           </div>
         </div>
+
+        <!-- Bouton pour pointer le 2e champ (visible après validation du 1er si < 2 champs) -->
+        <button id="btnAddSecondField" class="btn-add-second" style="display: none;">
+          <span>⌖</span> Pointer le 2e champ (optionnel)
+        </button>
       </section>
     </div>
   </aside>
