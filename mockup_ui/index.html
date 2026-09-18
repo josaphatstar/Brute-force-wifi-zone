@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuxt DevTools Style - Configuration 1 à 2 champs max</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ZONE 1 : Simulation de la Page Web hôte (Portail Captif réel BonCoin) -->
+  <main class="webpage-canvas" id="webpageCanvas">
+    <div class="browser-bar">
+      <div class="traffic-lights">
+        <span class="dot dot-red"></span>
+        <span class="dot dot-yellow"></span>
+        <span class="dot dot-green"></span>
+      </div>
+      <div class="address-bar">
+        🔒 http://boncoin.tg/login
+      </div>
+    </div>
+
+    <div class="webpage-content">
+      <div class="portal-box">
+        <div class="portal-badge">HOTSPOT MIKROTIK</div>
+        <h2 class="portal-title">Au BonCOIN WifiZONE</h2>
+        <p class="portal-sub">Entrez votre code ticket pour vous connecter</p>
+
+        <form id="captiveForm" class="portal-form" onsubmit="return false;">
+          <div class="form-group">
+            <label for="inputUsername">Identifiant / Voucher</label>
+            <input 
+              type="text" 
+              id="inputUsername" 
+              name="username" 
+              class="username form-control" 
+              placeholder="Username" 
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="inputPassword">Mot de passe</label>
+            <input 
+              type="password" 
+              id="inputPassword" 
+              name="password" 
+              class="password form-control" 
+              placeholder="Password" 
+            />
+          </div>
+
+          <button type="submit" id="btnSubmit" class="btn btn-in btn-bl btn-portal-submit">
+            LOGIN
+          </button>
+        </form>
+
+        <div class="portal-status" id="infologin">
+          En attente de connexion...
+        </div>
+      </div>
+    </div>
+
+    <!-- Cadre de surbrillance d'inspection (Style Nuxt DevTools) -->
+    <div id="devtoolsHoverBox" class="devtools-hover-box">
+      <div class="devtools-pill-tag">
+        <span class="tag-icon">⚡</span>
+        <span id="hoverTagText">&lt;input.username&gt;</span>
+        <span id="hoverSizeText" class="pill-dims">310 × 40</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ZONE 2 : Panneau Latéral (Gestion de 1 ou 2 champs max, Pointer, Saisie dans le champ, Valider) -->
+  <aside class="devtools-panel">
+    <!-- Header Nuxt DevTools -->
+    <header class="devtools-header">
+      <div class="brand">
+        <span class="brand-logo">💚</span>
+        <div class="brand-info">
+          <span class="brand-name">Input Configurator</span>
+          <span class="brand-tag">1 à 2 champs max</span>
+        </div>
+      </div>
+      <span class="session-badge" id="sessionBadge">1 / 2 max</span>
+    </header>
+
+    <div class="panel-body">
+      <!-- Section Cible Active -->
+      <section class="panel-section active-config-card" id="activeCardSection">
+        <div class="card-header-row">
+          <span class="active-badge" id="activeBadgeText">Champ #1 en cours</span>
+          <button id="btnRePick" class="btn-icon-subtle" title="Pointer un élément sur la page">⌖ Pointer</button>
+        </div>
+
+        <!-- Cible détectée -->
+        <div class="selected-target-row">
+          <span class="tag-icon">⚡</span>
+          <code class="target-code" id="targetElementCode">&lt;input.username&gt;</code>
+          <span class="target-type-pill" id="targetTypePill">text</span>
+        </div>
+
+        <!-- Constructeur de motif pour ce champ -->
+        <div class="config-block">
+          <div class="block-header-row">
+            <span class="block-title">Motif pour ce champ :</span>
+            <span class="entropy-tag" id="entropyTag">11.2 bits</span>
+          </div>
+
+          <!-- Puces de positions -->
+          <div class="positions-editor" id="positionsEditor"></div>
+
+          <!-- Actions de positions -->
+          <div class="pos-actions-row">
+            <button id="btnAddPos" class="btn-chip-action" title="Ajouter une position">+ Position</button>
+            <button id="btnResetPos" class="btn-chip-action btn-chip-reset" title="Réinitialiser au motif 4wXXD">Réinitialiser</button>
+          </div>
+
+          <!-- Aperçu & statistiques -->
+          <div class="pattern-stats-box">
+            <div class="preview-row">
+              <span class="preview-lbl">Exemple généré :</span>
+              <code class="preview-code" id="patternPreviewCode">4wab2</code>
+            </div>
+            <div class="stats-row">
+              <span class="stat-item">Volume : <strong id="totalCombinationsText">1 450</strong></span>
+              <span class="stat-sep">•</span>
+              <span class="stat-item">Format : <strong>4w[a-z][a-z][2-9]</strong></span>
+            </div>
+          </div>
+
+          <!-- Option de liaison automatique pour le 2e champ -->
+          <label class="sync-option" id="syncOptionRow" style="display: none;">
+            <input type="checkbox" id="chkSyncSameValue" checked>
+            <span>Lier automatiquement à la valeur du Champ #1</span>
+          </label>
+        </div>
+
+        <!-- Bouton Saisie dans le champ -->
+        <div class="test-inject-row">
+          <button id="btnTestInject" class="btn-test-action" title="Saisir la valeur candidate dans ce champ">
+            <span>⚡</span> Saisie dans le champ
+          </button>
+          <button id="btnNextPreviewVal" class="btn-cycle-preview" title="Générer un autre exemple">
+            ↻
+          </button>
+        </div>
+
+        <!-- Bouton Valider -->
+        <button id="btnValidate" class="btn-validate-next">
+          <span>✔</span> Valider
+        </button>
+      </section>
+
+      <!-- Section des champs validés (1 à 2 max) -->
+      <section class="panel-section">
+        <div class="section-title-row">
+          <h4>Champs configurés (<span id="configuredCount">0</span> / 2)</h4>
+          <button id="btnResetAll" class="btn-text-danger" style="display: none;">Tout effacer</button>
+        </div>
+
+        <div id="configuredList" class="configured-list">
+          <div class="empty-hint" id="emptyConfiguredHint">
+            Aucun champ validé. Cliquez sur <strong>Valider</strong> pour enregistrer le champ ci-dessus.
+          </div>
+        </div>
+
+        <!-- Bouton pour pointer le 2e champ si 1 seul champ est validé -->
+        <button id="btnAddSecondField" class="btn-add-second" style="display: none;">
+          <span>+</span> Pointer un 2e champ (optionnel)
+        </button>
+      </section>
+    </div>
+  </aside>
+
+  <script src="demo.js"></script>
+</body>
+</html>

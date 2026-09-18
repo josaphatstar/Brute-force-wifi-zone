@@ -14,7 +14,7 @@ driver = webdriver.Chrome(options=options)
 driver.get("http://boncoin.tg/login")  # site du professeur
 
 letters = string.ascii_lowercase
-digits = "123456789"
+digits = "23456789"
 
 # Vérifie que les lettres ne sont pas consécutives
 def no_consecutive_letters(seq):

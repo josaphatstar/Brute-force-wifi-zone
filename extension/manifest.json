@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Brute Forcer - DOM Inspector",
+  "version": "1.0.0",
+  "description": "Outil d'inspection et de sélection visuelle d'éléments DOM pour l'analyse des formulaires d'authentification.",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background/background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel/index.html"
+  },
+  "action": {
+    "default_title": "Ouvrir l'inspecteur DOM"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/picker.js"],
+      "css": ["content/picker.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

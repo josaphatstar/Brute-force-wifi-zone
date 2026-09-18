@@ -14,7 +14,7 @@ driver = webdriver.Chrome(options=options)
 driver.get("file:///D:/Projets web/Brute Force/index.html")  # adapte le chemin
 
 letters = string.ascii_lowercase
-digits = "23456789"
+digits = "789"
 
 # Vérifie que les lettres ne sont pas consécutives
 def no_consecutive_letters(seq):

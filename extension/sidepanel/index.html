@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brute Forcer - DOM Inspector</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo-area">
+        <div class="logo-icon">🎯</div>
+        <div>
+          <h1>DOM Inspector</h1>
+          <p class="subtitle">Sélection visuelle & analyse de champs</p>
+        </div>
+      </div>
+      <span class="badge-v1">V1 MVP</span>
+    </header>
+
+    <!-- Controls -->
+    <section class="control-box">
+      <button id="btnTogglePicker" class="btn btn-primary">
+        <span class="icon">🎯</span>
+        <span id="pickerBtnText">Activer la sélection manuelle</span>
+      </button>
+
+      <div class="help-box" id="helpBox">
+        <p>💡 <strong>Astuce :</strong> Une fois activé, survolez et cliquez sur les inputs de la page. Appuyez sur <code>Échap</code> pour quitter le mode sélection.</p>
+      </div>
+
+      <div class="actions-row">
+        <span class="counter-text" id="counterText">0 élément détecté</span>
+        <button id="btnClearAll" class="btn btn-ghost" title="Effacer la liste">
+          🗑️ Vider la liste
+        </button>
+      </div>
+    </section>
+
+    <!-- Elements List -->
+    <section class="elements-section">
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <h3>Aucun input sélectionné</h3>
+        <p>Activez la sélection ci-dessus pour inspecter les champs du formulaire dans la page web.</p>
+      </div>
+
+      <div id="elementsList" class="elements-list"></div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
