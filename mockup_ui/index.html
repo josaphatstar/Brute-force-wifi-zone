@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nuxt DevTools Style - Configuration 1 à 2 champs max</title>
+  <title>Nuxt DevTools Style - Pattern Builder Amélioré</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -63,123 +63,248 @@
 
     <!-- Cadre de surbrillance d'inspection (Style Nuxt DevTools) -->
     <div id="devtoolsHoverBox" class="devtools-hover-box">
-      <div class="devtools-pill-tag">
-        <span class="tag-icon">⚡</span>
+      <div class="devtools-pill-tag" id="hoverPillTag">
+        <span class="tag-icon" id="hoverTagIcon">⚡</span>
         <span id="hoverTagText">&lt;input.username&gt;</span>
+        <span id="hoverLockBadge" class="pill-lock-badge" style="display: none;">🔒 Bloqué (2/2)</span>
         <span id="hoverSizeText" class="pill-dims">310 × 40</span>
+      </div>
+      <div id="devtoolsErrorToast" class="devtools-error-toast" style="display: none;">
+        <span class="error-toast-icon">⛔</span>
+        <span id="devtoolsErrorToastText">Sélection impossible : maximum 2 champs déjà configurés</span>
       </div>
     </div>
   </main>
 
-  <!-- ZONE 2 : Panneau Latéral (1 à 2 champs max, Pointer, Saisie dans le champ, Valider) -->
+  <!-- ZONE 2 : Panneau Latéral (Pattern Studio · UX BUILDER · v0.4) -->
   <aside class="devtools-panel">
-    <!-- Header Nuxt DevTools avec bouton Pointer global -->
+    <!-- Header -->
     <header class="devtools-header">
       <div class="brand">
-        <span class="brand-logo">💚</span>
+        <div class="brand-icon-box">
+          <span class="brand-icon">◎</span>
+        </div>
         <div class="brand-info">
-          <span class="brand-name">Input Configurator</span>
-          <span class="brand-tag">1 à 2 champs max</span>
+          <span class="brand-name">Pattern Studio</span>
+          <span class="brand-tag">UX BUILDER · v0.4</span>
         </div>
       </div>
-      <button id="btnTopPointer" class="btn-inspect-toggle" title="Activer le mode inspecteur sur la page">
-        <span class="inspect-icon">⌖</span>
-        <span id="topPointerLabel">Pointer</span>
+      <button id="btnTopPointer" class="btn-inspect-toggle active" title="Activer le mode inspecteur sur la page">
+        <span class="inspect-dot"></span>
+        <span id="topPointerLabel">Actif (Échap)</span>
       </button>
     </header>
 
     <div class="panel-body">
-      <!-- Section Cible Active -->
-      <section class="panel-section active-config-card" id="activeCardSection">
-        <div class="card-header-row">
-          <span class="active-badge" id="activeBadgeText">Champ #1 en cours</span>
-          <span class="session-badge" id="sessionBadge">1 / 2 max</span>
+      <!-- Navigation de sélection de champ -->
+      <div class="field-nav-row">
+        <div class="field-nav-left">
+          <span class="field-pill-active" id="activeBadgeText">CHAMP #1</span>
+          <span class="field-pill-count" id="sessionBadge">1 / 2</span>
+        </div>
+        <div class="field-nav-arrows">
+          <button id="btnPrevField" class="btn-nav-arrow" title="Champ précédent" disabled>&lt;</button>
+          <button id="btnNextField" class="btn-nav-arrow" title="Champ suivant">&gt;</button>
+        </div>
+      </div>
+
+      <!-- Cible détectée -->
+      <div class="target-card" id="targetCard">
+        <div class="target-card-left">
+          <span class="target-flash-icon">⚡</span>
+          <code class="target-code" id="targetElementCode">input#inputUsername</code>
+        </div>
+        <span class="target-type-badge" id="targetTypePill">TEXT</span>
+      </div>
+
+      <!-- STRUCTURE DES CARACTÈRES -->
+      <div class="section-group">
+        <div class="section-label">STRUCTURE DES CARACTÈRES</div>
+
+        <div class="characters-container">
+          <!-- État vide -->
+          <div class="chars-empty-state" id="charsEmptyState">
+            <div class="empty-icon">▯▯</div>
+            <div class="empty-title">Aucun caractère défini</div>
+            <div class="empty-subtitle">Cliquez sur un des boutons ci-dessous pour construire votre motif</div>
+          </div>
+
+          <!-- Piste des cartes de position -->
+          <div class="position-cards-track" id="positionsEditor" style="display: none;"></div>
         </div>
 
-        <!-- Cible détectée avec bouton Pointer dédié -->
-        <div class="selected-target-row">
-          <div class="target-meta">
-            <span class="tag-icon">⚡</span>
-            <code class="target-code" id="targetElementCode">&lt;input.username&gt;</code>
-            <span class="target-type-pill" id="targetTypePill">text</span>
-          </div>
-          <button id="btnRePick" class="btn-icon-subtle" title="Pointer un élément sur la page">⌖ Pointer</button>
+        <!-- Boutons Quick-Add -->
+        <div class="quick-add-row">
+          <button class="btn-quick-add qadd-fixed" data-type="fixed">+ Fixe</button>
+          <button class="btn-quick-add qadd-lower" data-type="lower">+ a-z</button>
+          <button class="btn-quick-add qadd-upper" data-type="upper">+ A-Z</button>
+          <button class="btn-quick-add qadd-digit" data-type="digit">+ 0-9</button>
+          <button class="btn-quick-add qadd-custom-digit" data-type="custom-digit">+ 2-9</button>
+          <button class="btn-quick-add qadd-alphanum" data-type="alphanum">+ a-z0-9</button>
         </div>
+      </div>
 
-        <!-- Constructeur de motif interactif (Éditeur de positions) -->
-        <div class="config-block">
-          <div class="block-header-row">
-            <span class="block-title">Motif pour ce champ :</span>
-            <span class="entropy-tag" id="entropyTag">11.2 bits</span>
-          </div>
+      <!-- RÈGLES & CONTRAINTES -->
+      <div class="section-group">
+        <div class="section-label">RÈGLES & CONTRAINTES</div>
 
-          <!-- Ligne des positions éditables -->
-          <div class="positions-editor" id="positionsEditor">
-            <!-- Rendu dynamique par demo.js -->
-          </div>
-
-          <!-- Options rapides d'ajout/suppression de position -->
-          <div class="pos-actions-row">
-            <button id="btnAddPos" class="btn-chip-action" title="Ajouter un caractère au motif">+ Position</button>
-            <button id="btnResetPos" class="btn-chip-action btn-chip-reset" title="Réinitialiser au motif 4wXXD">Réinitialiser</button>
-          </div>
-
-          <!-- Aperçu généré avec statistiques combinatoires -->
-          <div class="pattern-stats-box">
-            <div class="preview-row">
-              <span class="preview-lbl">Combinaison type :</span>
-              <code class="preview-code" id="patternPreviewCode">4wab2</code>
+        <div class="rules-card">
+          <label class="rule-row">
+            <div class="rule-info">
+              <span class="rule-name">Pas de lettres consécutives</span>
+              <span class="rule-desc">ab, bc...</span>
             </div>
-            <div class="stats-row">
-              <span class="stat-item">Volume : <strong id="totalCombinationsText">1 450</strong></span>
-              <span class="stat-sep">•</span>
-              <span class="stat-item">Format : <strong>4w[a-z][a-z][2-9]</strong></span>
-            </div>
-          </div>
+            <input type="checkbox" id="chkNoConsecutive" checked class="modern-toggle">
+          </label>
 
-          <!-- Option de liaison automatique si c'est le 2e champ -->
-          <label class="sync-option" id="syncOptionRow" style="display: none;">
-            <input type="checkbox" id="chkSyncSameValue" checked>
-            <span>Lier automatiquement à la valeur du Champ #1</span>
+          <div class="rule-divider"></div>
+
+          <label class="rule-row">
+            <div class="rule-info">
+              <span class="rule-name">Pas de doublon consécutif</span>
+              <span class="rule-desc">aa, 99...</span>
+            </div>
+            <input type="checkbox" id="chkNoDuplicates" checked class="modern-toggle">
+          </label>
+
+          <div class="rule-divider"></div>
+
+          <label class="rule-row">
+            <div class="rule-info">
+              <span class="rule-name">Exclure des caractères</span>
+            </div>
+            <input type="checkbox" id="chkExcludeChars" class="modern-toggle">
+          </label>
+
+          <!-- Rangée de synchronisation si Champ #2 -->
+          <div class="rule-divider" id="syncOptionDivider" style="display: none;"></div>
+          <label class="rule-row" id="syncOptionRow" style="display: none;">
+            <div class="rule-info">
+              <span class="rule-name">Recopier la valeur du Champ #1</span>
+              <span class="rule-desc">identique au Voucher</span>
+            </div>
+            <input type="checkbox" id="chkSyncSameValue" checked class="modern-toggle">
           </label>
         </div>
+      </div>
 
-        <!-- Bouton Saisie dans le champ -->
-        <div class="test-inject-row">
-          <button id="btnTestInject" class="btn-test-action" title="Saisir la valeur candidate dans ce champ">
-            <span>⚡</span> Saisie dans le champ
-          </button>
-          <button id="btnNextPreviewVal" class="btn-cycle-preview" title="Générer un autre exemple">
-            ↻
-          </button>
-        </div>
+      <!-- ANALYSE COMBINATOIRE -->
+      <div class="section-group">
+        <div class="section-label">ANALYSE COMBINATOIRE</div>
 
-        <!-- Bouton Valider -->
-        <button id="btnValidate" class="btn-validate-next">
-          <span>✔</span> Valider
-        </button>
-      </section>
+        <div class="analysis-card">
+          <div class="entropy-row">
+            <span class="entropy-label">Entropie</span>
+            <span class="entropy-value" id="entropyValueText">- - -</span>
+          </div>
+          <div class="entropy-track">
+            <div class="entropy-bar" id="entropyBar" style="width: 0%;"></div>
+          </div>
 
-      <!-- Section des champs validés (1 à 2 champs max) -->
-      <section class="panel-section">
-        <div class="section-title-row">
-          <h4>Champs validés (<span id="configuredCount">0</span> / 2)</h4>
-          <button id="btnResetAll" class="btn-text-danger" style="display: none;">Tout effacer</button>
-        </div>
-
-        <div id="configuredList" class="configured-list">
-          <div class="empty-hint" id="emptyConfiguredHint">
-            Aucun champ validé. Cliquez sur <strong>Valider</strong> pour enregistrer le champ ci-dessus.
+          <div class="metrics-grid">
+            <div class="metric-tile">
+              <span class="metric-label">Combinaisons valides</span>
+              <span class="metric-val" id="totalCombinationsText">0</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Temps estimé (500ms)</span>
+              <span class="metric-val" id="estimatedTimeText">—</span>
+            </div>
           </div>
         </div>
+      </div>
 
-        <!-- Bouton pour pointer le 2e champ (visible après validation du 1er si < 2 champs) -->
-        <button id="btnAddSecondField" class="btn-add-second" style="display: none;">
-          <span>⌖</span> Pointer le 2e champ (optionnel)
-        </button>
-      </section>
+      <!-- Bouton Valider -->
+      <button id="btnValidate" class="btn-main-validate">
+        <span class="btn-val-icon">✔</span>
+        <span>Valider ce champ</span>
+      </button>
+
+      <!-- CHAMPS VALIDÉS (0 / 2) -->
+      <div class="section-group">
+        <div class="section-label-row">
+          <span class="section-label">CHAMPS VALIDÉS (<span id="configuredCount">0</span> / 2)</span>
+          <button id="btnResetAll" class="btn-link-reset" style="display: none;">Tout effacer</button>
+        </div>
+
+        <div class="preconfigured-slots">
+          <!-- Slot 1 : Identifiant / Voucher -->
+          <div class="slot-card active-slot" id="slotVoucher">
+            <div class="slot-radio-box">
+              <span class="slot-radio-dot" id="slotVoucherDot">◎</span>
+            </div>
+            <div class="slot-details">
+              <div class="slot-title" id="slotVoucherTitle">Identifiant / Voucher</div>
+              <code class="slot-selector" id="slotVoucherSelector">input#inputUsername</code>
+            </div>
+          </div>
+
+          <!-- Slot 2 : Mot de passe -->
+          <div class="slot-card" id="slotPassword">
+            <div class="slot-radio-box">
+              <span class="slot-radio-dot" id="slotPasswordDot">○</span>
+            </div>
+            <div class="slot-details">
+              <div class="slot-title" id="slotPasswordTitle">Mot de passe</div>
+              <code class="slot-selector" id="slotPasswordSelector">input[type="password"]</code>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </aside>
+
+  <!-- Modal Popover pour changer le type d'un caractère (Menu contextuel) -->
+  <div id="typePopoverModal" class="type-popover-overlay" style="display: none;">
+    <div class="type-popover-box">
+      <div class="popover-title">Type du caractère pour la position <span id="popoverPosNum">#3</span> :</div>
+      
+      <div class="popover-options">
+        <button class="pop-opt-btn opt-fixed" data-type="fixed">
+          <span class="pop-icon">🔒</span>
+          <div class="pop-info">
+            <strong>Caractère fixe</strong>
+            <small>Une lettre ou chiffre invariable (ex: 4, w)</small>
+          </div>
+        </button>
+
+        <button class="pop-opt-btn opt-lower" data-type="lower">
+          <span class="pop-icon">🔤</span>
+          <div class="pop-info">
+            <strong>Lettre minuscule</strong>
+            <small>Plage [a - z] (26 caractères)</small>
+          </div>
+        </button>
+
+        <button class="pop-opt-btn opt-upper" data-type="upper">
+          <span class="pop-icon">🔠</span>
+          <div class="pop-info">
+            <strong>Lettre majuscule</strong>
+            <small>Plage [A - Z] (26 caractères)</small>
+          </div>
+        </button>
+
+        <button class="pop-opt-btn opt-digit" data-type="digit">
+          <span class="pop-icon">🔢</span>
+          <div class="pop-info">
+            <strong>Chiffre</strong>
+            <small>Plage personnalisée (ex: 2 - 9)</small>
+          </div>
+        </button>
+      </div>
+
+      <!-- Champ de valeur si type fixe ou custom -->
+      <div class="popover-custom-val" id="popoverCustomRow">
+        <label for="popoverInputVal">Valeur :</label>
+        <input type="text" id="popoverInputVal" maxlength="10" value="4">
+      </div>
+
+      <div class="popover-actions">
+        <button id="btnDeletePos" class="btn-pop-danger">🗑️ Supprimer</button>
+        <button id="btnSavePos" class="btn-pop-primary">Appliquer</button>
+      </div>
+    </div>
+  </div>
 
   <script src="demo.js"></script>
 </body>
