@@ -1,0 +1,10 @@
+{
+  "description": "Facilitates web authentication testing by visually selecting targets, building input patterns with constraints, and executing controlled test runs with live feedback.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

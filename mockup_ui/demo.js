@@ -26,23 +26,35 @@ document.addEventListener("DOMContentLoaded", () => {
   const charsEmptyState = document.getElementById("charsEmptyState");
   const positionsEditor = document.getElementById("positionsEditor");
   const quickAddBtns = document.querySelectorAll(".btn-quick-add");
-
-  // Toggles de contraintes
-  const chkNoConsecutive = document.getElementById("chkNoConsecutive");
-  const chkNoDuplicates = document.getElementById("chkNoDuplicates");
-  const chkExcludeChars = document.getElementById("chkExcludeChars");
-  const syncOptionDivider = document.getElementById("syncOptionDivider");
-  const syncOptionRow = document.getElementById("syncOptionRow");
-  const chkSyncSameValue = document.getElementById("chkSyncSameValue");
+  const positionCountText = document.getElementById("positionCountText");
+  const patternPreview = document.getElementById("patternPreview");
+  const patternPreviewText = document.getElementById("patternPreviewText");
+  const seleniumConfig = document.getElementById("seleniumConfig");
 
   // Analyse Combinatoire
   const entropyValueText = document.getElementById("entropyValueText");
   const entropyBar = document.getElementById("entropyBar");
   const totalCombinationsText = document.getElementById("totalCombinationsText");
   const estimatedTimeText = document.getElementById("estimatedTimeText");
+  const entropyCard = document.getElementById("entropyCard");
 
   // Bouton Valider
   const btnValidate = document.getElementById("btnValidate");
+  const btnLaunchDemo = document.getElementById("btnLaunchDemo");
+  const launchStatusText = document.getElementById("launchStatusText");
+  const launchStatusBadge = document.getElementById("launchStatusBadge");
+  const launchStatusLabel = document.getElementById("launchStatusLabel");
+  const launchProgressTrack = document.getElementById("launchProgressTrack");
+  const launchProgressBar = document.getElementById("launchProgressBar");
+  const launchProgressText = document.getElementById("launchProgressText");
+  const launchButtonText = document.getElementById("launchButtonText");
+  const launchControls = document.getElementById("launchControls");
+  const btnPauseDemo = document.getElementById("btnPauseDemo");
+  const btnPauseIcon = document.getElementById("btnPauseIcon");
+  const btnPauseText = document.getElementById("btnPauseText");
+  const btnStopDemo = document.getElementById("btnStopDemo");
+  let launchProgressTimer = null;
+  let launchProgress = 0;
 
   // Champs validés (0 / 2) & Slots pré-structurés
   const configuredCount = document.getElementById("configuredCount");
@@ -94,10 +106,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let editingPosIndex = null;
   let selectedPopoverType = "fixed";
+  let draggedPosIndex = null;
 
   // Obtenir le nombre de champs validés
   function getValidatedCount() {
     return fields.filter((f) => f.validated).length;
+  }
+
+  function publishSeleniumConfig() {
+    const configuration = fields.map((field) => ({
+      id: field.id,
+      name: field.name,
+      selector: field.selector,
+      type: field.type,
+      validated: field.validated,
+      pattern: field.positions.map((position) => ({
+        type: position.type,
+        value: position.type === "fixed" ? position.val : null,
+        label: position.label,
+        count: position.count,
+      })),
+      combinations: getFieldCombinations(field),
+    }));
+
+    seleniumConfig.textContent = JSON.stringify({ fields: configuration });
   }
 
   // Calcul dynamique de l'espace combinatoire & temps estimé
@@ -107,7 +139,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentPositions.length === 0) {
       totalCombinationsText.textContent = "0";
       entropyValueText.textContent = "- - -";
+      entropyValueText.className = "entropy-value entropy-empty";
       entropyBar.style.width = "0%";
+      entropyBar.className = "entropy-bar entropy-empty-bar";
+      entropyCard.className = "analysis-card entropy-card entropy-empty-card";
       estimatedTimeText.textContent = "—";
       btnValidate.classList.remove("ready");
       return;
@@ -116,9 +151,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let total = 1;
     currentPositions.forEach((pos) => {
       let c = pos.count;
-      if (chkNoDuplicates.checked && pos.type !== "fixed") {
-        c = Math.max(1, c - 1);
-      }
       total *= c;
     });
 
@@ -126,8 +158,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Calcul de l'entropie (bits)
     const entropy = Math.log2(total);
-    entropyValueText.textContent = `~${entropy.toFixed(1)} bits`;
-    const pct = Math.min(100, Math.round((entropy / 32) * 100));
+    let entropyLabel = "Très faible";
+    if (entropy >= 40) {
+      entropyLabel = "Forte";
+    } else if (entropy >= 20) {
+      entropyLabel = "Modérée";
+    } else if (entropy >= 10) {
+      entropyLabel = "Faible";
+    }
+    entropyValueText.textContent = `${entropyLabel} · ~${entropy.toFixed(1)} bits`;
+    const entropyClass = entropyLabel
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, "-");
+    entropyValueText.className = `entropy-value entropy-${entropyClass}`;
+    entropyBar.className = `entropy-bar entropy-${entropyClass}-bar`;
+    entropyCard.className = `analysis-card entropy-card entropy-${entropyClass}-card`;
+    const pct = Math.min(100, Math.round((entropy / 60) * 100));
     entropyBar.style.width = `${pct}%`;
 
     // Temps estimé à 500ms par tentative (2 tentatives / sec)
@@ -161,41 +209,159 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentPositions.length === 0) {
       charsEmptyState.style.display = "flex";
       positionsEditor.style.display = "none";
+      positionCountText.textContent = "0 pos.";
+      patternPreview.style.display = "none";
       updateCombinatorics();
+      publishSeleniumConfig();
       return;
     }
 
     charsEmptyState.style.display = "none";
     positionsEditor.style.display = "flex";
+    positionCountText.textContent = `${currentPositions.length} pos.`;
+    patternPreview.style.display = "flex";
+    patternPreviewText.textContent = currentPositions.map((pos) => pos.type === "fixed" ? pos.label : `[${pos.label}]`).join(" ");
 
     currentPositions.forEach((pos, idx) => {
       const card = document.createElement("div");
       card.className = `pos-card pos-type-${pos.type}`;
       card.title = `Position #${idx + 1} - Cliquer pour modifier`;
+      card.draggable = true;
 
       let typeTagText = "Fixe";
       if (pos.type === "lower") typeTagText = "a-z";
       if (pos.type === "upper") typeTagText = "A-Z";
       if (pos.type === "digit") typeTagText = "0-9";
-      if (pos.type === "custom-digit") typeTagText = "2-9";
       if (pos.type === "alphanum") typeTagText = "a-z0-9";
 
       card.innerHTML = `
-        <span class="pos-card-index">#${idx + 1}</span>
-        <span class="pos-card-glyph">${pos.label}</span>
-        <span class="pos-card-tag">${typeTagText}</span>
-        <span class="pos-card-choices">${pos.count} choix</span>
+        <span class="pos-card-index">P${idx + 1}</span>
+        <button class="pos-card-pill" type="button" aria-label="Modifier la position ${idx + 1}">
+          ${pos.type === "fixed" ? `'${pos.label}'` : typeTagText}
+        </button>
+        <button class="pos-card-remove" type="button" aria-label="Supprimer la position #${idx + 1}">×</button>
       `;
 
-      card.addEventListener("click", () => {
-        openPopover(idx);
+      card.addEventListener("dragstart", () => {
+        draggedPosIndex = idx;
+        card.classList.add("is-dragging");
+      });
+
+      card.addEventListener("dragend", () => {
+        draggedPosIndex = null;
+        card.classList.remove("is-dragging");
+      });
+
+      card.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        card.classList.add("is-drag-over");
+      });
+
+      card.addEventListener("dragleave", () => {
+        card.classList.remove("is-drag-over");
+      });
+
+      card.addEventListener("drop", (event) => {
+        event.preventDefault();
+        card.classList.remove("is-drag-over");
+        if (draggedPosIndex === null || draggedPosIndex === idx) return;
+
+        const [movedPosition] = currentPositions.splice(draggedPosIndex, 1);
+        currentPositions.splice(idx, 0, movedPosition);
+        draggedPosIndex = null;
+        renderPositions();
+      });
+
+      card.querySelector(".pos-card-remove").addEventListener("click", (event) => {
+        event.stopPropagation();
+        currentPositions.splice(idx, 1);
+        renderPositions();
+      });
+
+      card.querySelector(".pos-card-pill").addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggleInlineEditor(card, idx);
       });
 
       positionsEditor.appendChild(card);
     });
 
     updateCombinatorics();
+    publishSeleniumConfig();
   }
+
+  function createPosition(type, fixedValue = "") {
+    if (type === "fixed") {
+      const value = fixedValue.trim().slice(0, 1) || "?";
+      return { type: "fixed", label: value, val: value, count: 1 };
+    }
+    if (type === "lower") {
+      return { type: "lower", label: "a-z", val: "abcdefghijklmnopqrstuvwxyz", count: 26 };
+    }
+    if (type === "upper") {
+      return { type: "upper", label: "A-Z", val: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", count: 26 };
+    }
+    if (type === "digit") {
+      return { type: "digit", label: "0-9", val: "0123456789", count: 10 };
+    }
+    return { type: "alphanum", label: "a-z0-9", val: "abcdefghijklmnopqrstuvwxyz0123456789", count: 36 };
+  }
+
+  function toggleInlineEditor(card, index) {
+    const currentEditor = card.querySelector(".pos-inline-editor");
+    if (currentEditor) {
+      currentEditor.remove();
+      return;
+    }
+
+    document.querySelectorAll(".pos-inline-editor").forEach((editor) => editor.remove());
+
+    const position = fields[activeFieldIndex].positions[index];
+    const editor = document.createElement("div");
+    editor.className = "pos-inline-editor";
+    editor.innerHTML = `
+      <div class="inline-type-options">
+        <button type="button" class="inline-type-option" data-type="fixed">Fixe</button>
+        <button type="button" class="inline-type-option" data-type="lower">a-z</button>
+        <button type="button" class="inline-type-option" data-type="upper">A-Z</button>
+        <button type="button" class="inline-type-option" data-type="digit">0-9</button>
+        <button type="button" class="inline-type-option" data-type="alphanum">a-z0-9</button>
+      </div>
+      <input class="inline-fixed-input" type="text" maxlength="1" value="${position.type === "fixed" ? position.label : ""}" placeholder="char" ${position.type === "fixed" ? "" : "hidden"}>
+    `;
+
+    const fixedInput = editor.querySelector(".inline-fixed-input");
+    editor.querySelectorAll(".inline-type-option").forEach((button) => {
+      button.classList.toggle("active", button.dataset.type === position.type);
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        fields[activeFieldIndex].positions[index] = createPosition(button.dataset.type, fixedInput.value);
+        renderPositions();
+      });
+    });
+
+    fixedInput.addEventListener("click", (event) => event.stopPropagation());
+    fixedInput.addEventListener("focus", () => fixedInput.select());
+    fixedInput.addEventListener("input", () => {
+      if (position.type !== "fixed") return;
+      const updatedPosition = createPosition("fixed", fixedInput.value);
+      fields[activeFieldIndex].positions[index] = updatedPosition;
+      card.querySelector(".pos-card-pill").textContent = `'${updatedPosition.label}'`;
+      patternPreviewText.textContent = fields[activeFieldIndex].positions
+        .map((currentPosition) => currentPosition.type === "fixed" ? currentPosition.label : `[${currentPosition.label}]`)
+        .join(" ");
+      updateCombinatorics();
+    });
+
+    editor.addEventListener("click", (event) => event.stopPropagation());
+    card.appendChild(editor);
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".pos-card")) {
+      document.querySelectorAll(".pos-inline-editor").forEach((editor) => editor.remove());
+    }
+  });
 
   // Boutons Quick-Add (Ajout en 1 clic direct)
   quickAddBtns.forEach((btn) => {
@@ -204,15 +370,13 @@ document.addEventListener("DOMContentLoaded", () => {
       let newPos = null;
 
       if (type === "fixed") {
-        newPos = { type: "fixed", label: "4", val: "4", count: 1 };
+        newPos = { type: "fixed", label: "?", val: "?", count: 1 };
       } else if (type === "lower") {
         newPos = { type: "lower", label: "a-z", val: "abcdefghijklmnopqrstuvwxyz", count: 26 };
       } else if (type === "upper") {
         newPos = { type: "upper", label: "A-Z", val: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", count: 26 };
       } else if (type === "digit") {
         newPos = { type: "digit", label: "0-9", val: "0123456789", count: 10 };
-      } else if (type === "custom-digit") {
-        newPos = { type: "custom-digit", label: "2-9", val: "23456789", count: 8 };
       } else if (type === "alphanum") {
         newPos = { type: "alphanum", label: "a-z0-9", val: "abcdefghijklmnopqrstuvwxyz0123456789", count: 36 };
       }
@@ -222,19 +386,6 @@ document.addEventListener("DOMContentLoaded", () => {
         renderPositions();
       }
     });
-  });
-
-  // Toggles de contraintes
-  chkNoConsecutive.addEventListener("change", updateCombinatorics);
-  chkNoDuplicates.addEventListener("change", updateCombinatorics);
-  chkExcludeChars.addEventListener("change", updateCombinatorics);
-
-  // Synchronisation Champ #1 -> Champ #2
-  chkSyncSameValue.addEventListener("change", () => {
-    if (activeFieldIndex === 1 && chkSyncSameValue.checked) {
-      fields[1].positions = JSON.parse(JSON.stringify(fields[0].positions));
-      renderPositions();
-    }
   });
 
   // Gestion du Popover Contextuel
@@ -269,7 +420,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const list = fields[activeFieldIndex].positions;
 
     if (selectedPopoverType === "fixed") {
-      const customVal = popoverInputVal.value.trim() || "x";
+      const customVal = popoverInputVal.value.trim() || "?";
       list[editingPosIndex] = { type: "fixed", label: customVal, val: customVal, count: 1 };
     } else if (selectedPopoverType === "lower") {
       list[editingPosIndex] = { type: "lower", label: "a-z", val: "abcdefghijklmnopqrstuvwxyz", count: 26 };
@@ -318,15 +469,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     if (field.el) {
       field.el.classList.add("active-target");
-    }
-
-    // Option synchronisation affichée pour le 2e champ
-    if (activeFieldIndex === 1) {
-      syncOptionRow.style.display = "flex";
-      syncOptionDivider.style.display = "block";
-    } else {
-      syncOptionRow.style.display = "none";
-      syncOptionDivider.style.display = "none";
     }
 
     // Mise à jour des slots pré-structurés
@@ -418,6 +560,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     updateSlotsUI();
+    publishSeleniumConfig();
 
     // Passer au champ suivant s'il reste un champ non validé
     if (activeFieldIndex === 0 && !fields[1].validated) {
@@ -428,6 +571,88 @@ document.addEventListener("DOMContentLoaded", () => {
       // 2 champs validés : verrouillage des nouvelles sélections
       lockElementSelectionOnly();
     }
+  });
+
+  function startLaunchDemo() {
+    if (launchProgressTimer) return;
+    if (launchProgress === 100) {
+      launchProgress = 0;
+      launchProgressBar.style.width = "0%";
+      launchProgressText.textContent = "0%";
+      launchProgressTrack.setAttribute("aria-valuenow", "0");
+      launchStatusBadge.classList.remove("is-complete", "is-stopped", "is-paused");
+    }
+
+    btnLaunchDemo.disabled = true;
+    btnLaunchDemo.hidden = true;
+    launchControls.hidden = false;
+    launchStatusText.textContent = "Test des valeurs en cours";
+    launchStatusLabel.textContent = "EN COURS";
+    launchStatusBadge.classList.remove("is-complete", "is-stopped", "is-paused");
+    launchStatusBadge.classList.add("is-running");
+    btnPauseDemo.disabled = false;
+    btnPauseIcon.textContent = "Ⅱ";
+    btnPauseText.textContent = "Pause";
+
+    launchProgressTimer = window.setInterval(() => {
+      launchProgress = Math.min(launchProgress + 4, 100);
+      launchProgressBar.style.width = `${launchProgress}%`;
+      launchProgressText.textContent = `${launchProgress}%`;
+      launchProgressTrack.setAttribute("aria-valuenow", String(launchProgress));
+
+      if (launchProgress === 100) {
+        window.clearInterval(launchProgressTimer);
+        launchProgressTimer = null;
+        launchStatusText.textContent = "Démonstration terminée";
+        launchStatusLabel.textContent = "TERMINÉE";
+        launchStatusBadge.classList.remove("is-running");
+        launchStatusBadge.classList.add("is-complete");
+        btnLaunchDemo.disabled = false;
+        btnLaunchDemo.hidden = false;
+        launchControls.hidden = true;
+        launchButtonText.textContent = "Lancer";
+      }
+    }, 120);
+  }
+
+  btnLaunchDemo.addEventListener("click", startLaunchDemo);
+
+  btnPauseDemo.addEventListener("click", () => {
+    if (launchProgressTimer) {
+      window.clearInterval(launchProgressTimer);
+      launchProgressTimer = null;
+      btnPauseIcon.textContent = "▶";
+      btnPauseText.textContent = "Reprendre";
+      launchStatusText.textContent = "Démonstration en pause";
+      launchStatusLabel.textContent = "EN PAUSE";
+      launchStatusBadge.classList.remove("is-running");
+      launchStatusBadge.classList.add("is-paused");
+      return;
+    }
+
+    startLaunchDemo();
+  });
+
+  btnStopDemo.addEventListener("click", () => {
+    if (launchProgressTimer) {
+      window.clearInterval(launchProgressTimer);
+      launchProgressTimer = null;
+    }
+
+    launchProgress = 0;
+    launchProgressBar.style.width = "0%";
+    launchProgressText.textContent = "0%";
+    launchProgressTrack.setAttribute("aria-valuenow", "0");
+    launchControls.hidden = true;
+    launchStatusText.textContent = "Prêt à démarrer";
+    launchStatusLabel.textContent = "EN ATTENTE";
+    launchStatusBadge.classList.remove("is-running", "is-complete", "is-paused");
+    launchStatusBadge.classList.remove("is-stopped");
+    btnLaunchDemo.disabled = false;
+    btnLaunchDemo.hidden = false;
+    launchButtonText.textContent = "Lancer la saisie";
+    btnPauseIcon.textContent = "Ⅱ";
+    btnPauseText.textContent = "Pause";
   });
 
   // Verrouillage de l'ajout de nouveaux champs (le cadre vert reste visible)

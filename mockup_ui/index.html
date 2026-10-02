@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nuxt DevTools Style - Pattern Builder Amélioré</title>
+  <title>Pattern Studio - UX Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,7 +26,7 @@
     <div class="webpage-content">
       <div class="portal-box">
         <div class="portal-badge">HOTSPOT MIKROTIK</div>
-        <h2 class="portal-title">Au BonCOIN WifiZONE</h2>
+        <h2 class="portal-title">WIFI FORM</h2>
         <p class="portal-sub">Entrez votre code ticket pour vous connecter</p>
 
         <form id="captiveForm" class="portal-form" onsubmit="return false;">
@@ -76,7 +79,7 @@
     </div>
   </main>
 
-  <!-- ZONE 2 : Panneau Latéral (Pattern Studio · UX BUILDER · v0.4) -->
+  <!-- ZONE 2 : Panneau Pattern Studio -->
   <aside class="devtools-panel">
     <!-- Header -->
     <header class="devtools-header">
@@ -96,6 +99,7 @@
     </header>
 
     <div class="panel-body">
+      <output id="seleniumConfig" data-testid="selenium-config" hidden></output>
       <!-- Navigation de sélection de champ -->
       <div class="field-nav-row">
         <div class="field-nav-left">
@@ -119,18 +123,26 @@
 
       <!-- STRUCTURE DES CARACTÈRES -->
       <div class="section-group">
-        <div class="section-label">STRUCTURE DES CARACTÈRES</div>
+        <div class="section-label-row">
+          <div class="section-label">STRUCTURE DES CARACTÈRES</div>
+          <span class="section-count" id="positionCountText">0 pos.</span>
+        </div>
 
         <div class="characters-container">
           <!-- État vide -->
           <div class="chars-empty-state" id="charsEmptyState">
-            <div class="empty-icon">▯▯</div>
+            <div class="empty-icon">▯</div>
             <div class="empty-title">Aucun caractère défini</div>
             <div class="empty-subtitle">Cliquez sur un des boutons ci-dessous pour construire votre motif</div>
           </div>
 
           <!-- Piste des cartes de position -->
           <div class="position-cards-track" id="positionsEditor" style="display: none;"></div>
+          <div class="pattern-preview" id="patternPreview" style="display: none;">
+            <span class="pattern-preview-label">MASQUE</span>
+            <span class="pattern-preview-separator">·</span>
+            <code id="patternPreviewText"></code>
+          </div>
         </div>
 
         <!-- Boutons Quick-Add -->
@@ -139,52 +151,7 @@
           <button class="btn-quick-add qadd-lower" data-type="lower">+ a-z</button>
           <button class="btn-quick-add qadd-upper" data-type="upper">+ A-Z</button>
           <button class="btn-quick-add qadd-digit" data-type="digit">+ 0-9</button>
-          <button class="btn-quick-add qadd-custom-digit" data-type="custom-digit">+ 2-9</button>
           <button class="btn-quick-add qadd-alphanum" data-type="alphanum">+ a-z0-9</button>
-        </div>
-      </div>
-
-      <!-- RÈGLES & CONTRAINTES -->
-      <div class="section-group">
-        <div class="section-label">RÈGLES & CONTRAINTES</div>
-
-        <div class="rules-card">
-          <label class="rule-row">
-            <div class="rule-info">
-              <span class="rule-name">Pas de lettres consécutives</span>
-              <span class="rule-desc">ab, bc...</span>
-            </div>
-            <input type="checkbox" id="chkNoConsecutive" checked class="modern-toggle">
-          </label>
-
-          <div class="rule-divider"></div>
-
-          <label class="rule-row">
-            <div class="rule-info">
-              <span class="rule-name">Pas de doublon consécutif</span>
-              <span class="rule-desc">aa, 99...</span>
-            </div>
-            <input type="checkbox" id="chkNoDuplicates" checked class="modern-toggle">
-          </label>
-
-          <div class="rule-divider"></div>
-
-          <label class="rule-row">
-            <div class="rule-info">
-              <span class="rule-name">Exclure des caractères</span>
-            </div>
-            <input type="checkbox" id="chkExcludeChars" class="modern-toggle">
-          </label>
-
-          <!-- Rangée de synchronisation si Champ #2 -->
-          <div class="rule-divider" id="syncOptionDivider" style="display: none;"></div>
-          <label class="rule-row" id="syncOptionRow" style="display: none;">
-            <div class="rule-info">
-              <span class="rule-name">Recopier la valeur du Champ #1</span>
-              <span class="rule-desc">identique au Voucher</span>
-            </div>
-            <input type="checkbox" id="chkSyncSameValue" checked class="modern-toggle">
-          </label>
         </div>
       </div>
 
@@ -192,7 +159,7 @@
       <div class="section-group">
         <div class="section-label">ANALYSE COMBINATOIRE</div>
 
-        <div class="analysis-card">
+        <div class="analysis-card entropy-card" id="entropyCard">
           <div class="entropy-row">
             <span class="entropy-label">Entropie</span>
             <span class="entropy-value" id="entropyValueText">- - -</span>
@@ -214,6 +181,49 @@
         </div>
       </div>
 
+      <!-- Simulation locale de progression -->
+      <section class="section-group launch-section" aria-label="Simulation locale des combinaisons">
+        <div class="section-label">SIMULATION DES COMBINAISONS</div>
+        <div class="launch-card">
+        <div class="launch-status-row">
+          <span class="launch-status-text" id="launchStatusText">Prêt à démarrer</span>
+          <span class="launch-status-badge" id="launchStatusBadge">
+            <span class="launch-status-dot"></span>
+            <span id="launchStatusLabel">EN ATTENTE</span>
+          </span>
+        </div>
+        <div class="launch-progress-heading">
+          <span id="launchProgressLabel">Progression</span>
+          <span id="launchProgressText">0%</span>
+        </div>
+        <div
+          class="launch-progress-track"
+          id="launchProgressTrack"
+          role="progressbar"
+          aria-label="Progression de la démonstration"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div class="launch-progress-bar" id="launchProgressBar" style="width: 0%;"></div>
+        </div>
+        <button class="launch-button" id="btnLaunchDemo" type="button">
+          <span aria-hidden="true">▶</span>
+          <span id="launchButtonText">Lancer la saisie</span>
+        </button>
+        <div class="launch-controls" id="launchControls" hidden>
+          <button class="launch-control-button pause" id="btnPauseDemo" type="button">
+            <span class="launch-control-icon" id="btnPauseIcon" aria-hidden="true">Ⅱ</span>
+            <span id="btnPauseText">Pause</span>
+          </button>
+          <button class="launch-control-button stop" id="btnStopDemo" type="button">
+            <span class="launch-control-icon" aria-hidden="true">■</span>
+            <span>Arrêter</span>
+          </button>
+        </div>
+        </div>
+      </section>
+
       <!-- Bouton Valider -->
       <button id="btnValidate" class="btn-main-validate">
         <span class="btn-val-icon">✔</span>
@@ -230,7 +240,7 @@
         <div class="preconfigured-slots">
           <!-- Slot 1 : Identifiant / Voucher -->
           <div class="slot-card active-slot" id="slotVoucher">
-            <div class="slot-radio-box">
+            <div class="slot-radio-box">  
               <span class="slot-radio-dot" id="slotVoucherDot">◎</span>
             </div>
             <div class="slot-details">
@@ -288,15 +298,15 @@
           <span class="pop-icon">🔢</span>
           <div class="pop-info">
             <strong>Chiffre</strong>
-            <small>Plage personnalisée (ex: 2 - 9)</small>
+            <small>Plage complète [0 - 9] (10 caractères)</small>
           </div>
         </button>
       </div>
 
-      <!-- Champ de valeur si type fixe ou custom -->
+      <!-- Champ de valeur pour un caractère fixe -->
       <div class="popover-custom-val" id="popoverCustomRow">
         <label for="popoverInputVal">Valeur :</label>
-        <input type="text" id="popoverInputVal" maxlength="10" value="4">
+        <input type="text" id="popoverInputVal" maxlength="1" value="?">
       </div>
 
       <div class="popover-actions">
