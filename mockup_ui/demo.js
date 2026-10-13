@@ -82,6 +82,15 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeFieldIndex = 0; // 0 = Champ #1, 1 = Champ #2
   const MAX_FIELDS = 2;
 
+  function updateLaunchDemoAvailability() {
+    const field = fields[activeFieldIndex];
+    const canLaunch = Boolean(field.el) && field.positions.length > 0;
+    btnLaunchDemo.disabled = !canLaunch;
+    btnLaunchDemo.title = canLaunch
+      ? "Lancer la simulation locale"
+      : "Sélectionnez un champ et définissez au moins un caractère";
+  }
+
   // Données des deux champs
   const fields = [
     {
@@ -111,6 +120,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Obtenir le nombre de champs validés
   function getValidatedCount() {
     return fields.filter((f) => f.validated).length;
+  }
+
+  function getFieldCombinations(field) {
+    if (!field || !Array.isArray(field.positions) || field.positions.length === 0) return 0;
+    return field.positions.reduce((total, position) => total * (position.count || 1), 1);
   }
 
   function publishSeleniumConfig() {
@@ -288,6 +302,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateCombinatorics();
     publishSeleniumConfig();
+    updateLaunchDemoAvailability();
   }
 
   function createPosition(type, fixedValue = "") {
@@ -362,6 +377,8 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".pos-inline-editor").forEach((editor) => editor.remove());
     }
   });
+
+  updateLaunchDemoAvailability();
 
   // Boutons Quick-Add (Ajout en 1 clic direct)
   quickAddBtns.forEach((btn) => {
@@ -476,6 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Rendu des positions pour ce champ
     renderPositions();
+    updateLaunchDemoAvailability();
   }
 
   // Navigation flèches < et >
@@ -574,6 +592,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function startLaunchDemo() {
+    if (btnLaunchDemo.disabled) return;
     if (launchProgressTimer) return;
     if (launchProgress === 100) {
       launchProgress = 0;
@@ -653,6 +672,7 @@ document.addEventListener("DOMContentLoaded", () => {
     launchButtonText.textContent = "Lancer la saisie";
     btnPauseIcon.textContent = "Ⅱ";
     btnPauseText.textContent = "Pause";
+    updateLaunchDemoAvailability();
   });
 
   // Verrouillage de l'ajout de nouveaux champs (le cadre vert reste visible)
