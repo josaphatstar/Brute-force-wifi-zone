@@ -1,0 +1,228 @@
+export default defineContentScript({
+  matches: ['*://*/*', 'file:///*'],
+  registration: 'manifest',
+  main() {
+    console.log('🎯 Content Script DevTools prêt sur la page !');
+
+    let isInspecting = false;
+    let hoveredElement: HTMLElement | null = null;
+    let selectedElement: HTMLElement | null = null;
+    let toastTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    // 1. Injecter les animations CSS (shake) dans la page
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+      @keyframes devtools-shake {
+        10%, 90% { transform: translate3d(-2px, 0, 0); }
+        20%, 80% { transform: translate3d(2px, 0, 0); }
+        30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+        40%, 60% { transform: translate3d(4px, 0, 0); }
+      }
+      .devtools-shaking {
+        animation: devtools-shake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(styleEl);
+
+    // 2. Cadre d'inspection flottant
+    const overlay = document.createElement('div');
+    overlay.id = 'devtools-hover-box';
+    overlay.style.cssText = `
+      position: fixed !important;
+      pointer-events: none !important;
+      z-index: 2147483647 !important;
+      border: 2px solid #00c7ff !important;
+      background: rgba(0, 199, 255, 0.08) !important;
+      box-shadow: 0 0 16px rgba(0, 199, 255, 0.45) !important;
+      border-radius: 4px !important;
+      display: none !important;
+      box-sizing: border-box !important;
+      transition: top 0.03s ease-out, left 0.03s ease-out, width 0.03s ease-out, height 0.03s ease-out !important;
+    `;
+
+    // 3. Pilule d'information supérieure (Tag & Dimensions)
+    const pillTag = document.createElement('div');
+    pillTag.style.cssText = `
+      position: absolute !important;
+      top: -28px !important;
+      left: 0 !important;
+      pointer-events: none !important;
+      background: #090e1a !important;
+      border: 1px solid #00c7ff !important;
+      border-radius: 6px !important;
+      padding: 3px 8px !important;
+      font-family: monospace !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      color: #ffffff !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      white-space: nowrap !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7) !important;
+      z-index: 2147483647 !important;
+    `;
+    overlay.appendChild(pillTag);
+
+    // 4. Toast d'erreur contextuel (Style exact du prototype)
+    const errorToast = document.createElement('div');
+    errorToast.style.cssText = `
+      position: absolute !important;
+      bottom: calc(100% + 35px) !important;
+      left: 0 !important;
+      background: #190e14 !important;
+      border: 1px solid rgba(239, 68, 68, 0.8) !important;
+      color: #fecaca !important;
+      padding: 6px 12px !important;
+      border-radius: 6px !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      font-family: sans-serif !important;
+      white-space: nowrap !important;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7), 0 0 12px rgba(239, 68, 68, 0.3) !important;
+      pointer-events: none !important;
+      display: none !important;
+      align-items: center !important;
+      gap: 6px !important;
+      z-index: 2147483647 !important;
+    `;
+    errorToast.innerHTML = `<span>⛔</span> <span id="devtoolsErrorText">Veuillez sélectionner un champ de saisie valide</span>`;
+    overlay.appendChild(errorToast);
+
+    function ensureOverlayAttached() {
+      if (!document.getElementById('devtools-hover-box')) {
+        (document.body || document.documentElement).appendChild(overlay);
+      }
+    }
+
+    // Fonction d'affichage de l'erreur avec tremblement
+    function triggerSelectionError(message: string) {
+      const errorText = errorToast.querySelector('#devtoolsErrorText');
+      if (errorText) errorText.textContent = message;
+
+      // Afficher le toast rouge
+      errorToast.style.setProperty('display', 'flex', 'important');
+
+      // Faire rougir le cadre temporairement
+      overlay.style.setProperty('border-color', '#ef4444', 'important');
+      overlay.style.setProperty('background', 'rgba(239, 68, 68, 0.12)', 'important');
+      overlay.style.setProperty('box-shadow', '0 0 18px rgba(239, 68, 68, 0.6)', 'important');
+
+      // Déclencher l'animation de secousse (shake)
+      overlay.classList.remove('devtools-shaking');
+      void overlay.offsetWidth; // Force le reflow du navigateur
+      overlay.classList.add('devtools-shaking');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        errorToast.style.setProperty('display', 'none', 'important');
+        overlay.classList.remove('devtools-shaking');
+        // Rétablir le cyan
+        overlay.style.setProperty('border-color', '#00c7ff', 'important');
+        overlay.style.setProperty('background', 'rgba(0, 199, 255, 0.08)', 'important');
+        overlay.style.setProperty('box-shadow', '0 0 16px rgba(0, 199, 255, 0.45)', 'important');
+      }, 2000);
+    }
+
+    // 5. Ordres de la Sidepanel
+    browser.runtime.onMessage.addListener((message) => {
+      if (message.action === 'TOGGLE_INSPECT') {
+        isInspecting = message.active;
+        console.log('📡 Mode inspecteur :', isInspecting ? 'ACTIVÉ' : 'DÉSACTIVÉ');
+        if (!isInspecting) {
+          overlay.style.setProperty('display', 'none', 'important');
+          errorToast.style.setProperty('display', 'none', 'important');
+          hoveredElement = null;
+        }
+      }
+    });
+
+    // 6. Survol universel de tous les éléments
+    document.addEventListener('mouseover', (event) => {
+      if (!isInspecting) return;
+
+      const target = event.target as HTMLElement;
+      if (!target || target === overlay || overlay.contains(target)) return;
+
+      hoveredElement = target;
+      ensureOverlayAttached();
+
+      const rect = target.getBoundingClientRect();
+      overlay.style.setProperty('top', `${rect.top}px`, 'important');
+      overlay.style.setProperty('left', `${rect.left}px`, 'important');
+      overlay.style.setProperty('width', `${rect.width}px`, 'important');
+      overlay.style.setProperty('height', `${rect.height}px`, 'important');
+
+      const tag = target.tagName.toLowerCase();
+      const idText = target.id ? `#${target.id}` : target.className && typeof target.className === 'string' ? `.${target.className.trim().split(' ')[0]}` : '';
+      const dims = `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
+
+      pillTag.innerHTML = `
+        <span style="color: #00c7ff; font-size: 11px;">⚡</span>
+        <span style="color: #ffffff;">&lt;${tag}${idText}&gt;</span>
+        <span style="color: #64748b; font-size: 10px; margin-left: 2px;">${dims}</span>
+      `;
+      overlay.style.setProperty('display', 'block', 'important');
+    });
+
+    // 7. Sortie de l'élément
+    document.addEventListener('mouseout', (event) => {
+      if (!isInspecting) return;
+      const target = event.target as HTMLElement;
+      if (target === hoveredElement) {
+        overlay.style.setProperty('display', 'none', 'important');
+        errorToast.style.setProperty('display', 'none', 'important');
+        hoveredElement = null;
+      }
+    });
+
+    // 8. Clic : validation ou alerte rouge de refus
+    document.addEventListener('click', (event) => {
+      if (!isInspecting || !hoveredElement) return;
+
+      const target = event.target as HTMLElement;
+      if (!target || target === overlay || overlay.contains(target)) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      // Si l'utilisateur clique sur autre chose qu'un input (ex: un h1, un div, etc.)
+      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+        triggerSelectionError("Sélection invalide : veuillez choisir un champ de saisie");
+        return;
+      }
+
+      // C'est un vrai champ de saisie ! Succès vert émeraude
+      if (selectedElement) {
+        selectedElement.style.removeProperty('border-color');
+        selectedElement.style.removeProperty('box-shadow');
+      }
+
+      selectedElement = target;
+      target.style.setProperty('border-color', '#00dc82', 'important');
+      target.style.setProperty('box-shadow', '0 0 0 2px rgba(0, 220, 130, 0.25), 0 0 16px rgba(0, 220, 130, 0.45)', 'important');
+
+      let selector = target.tagName.toLowerCase();
+      if (target.id) {
+        selector = `#${target.id}`;
+      } else if (target.getAttribute('name')) {
+        selector = `${selector}[name="${target.getAttribute('name')}"]`;
+      }
+
+      console.log('🎯 Champ verrouillé avec succès :', selector);
+
+      overlay.style.setProperty('display', 'none', 'important');
+      isInspecting = false;
+      hoveredElement = null;
+
+      browser.runtime.sendMessage({
+        action: 'INPUT_SELECTED',
+        selector: selector,
+        tagName: target.tagName,
+        id: target.id || null,
+        name: target.getAttribute('name') || null,
+      });
+
+    }, true);
+  },
+});

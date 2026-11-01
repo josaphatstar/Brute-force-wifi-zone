@@ -1,0 +1,50 @@
+/* 1. Import des polices Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+/* 2. Nos variables de design tokens (couleurs, polices) */
+:root {
+  --bg-panel: #080d19;
+  --bg-card: #0d1526;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-card: rgba(56, 189, 248, 0.14);
+  
+  --nuxt-green: #00dc82;
+  --nuxt-green-glow: rgba(0, 220, 130, 0.3);
+  --cyan-accent: #00c7ff;
+  --string-cyan: #38bdf8;
+  --role-purple: #c084fc;
+  --amber-flash: #f59e0b;
+
+  --text-main: #ffffff;
+  --text-muted: #64748b;
+  --text-dim: #475569;
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* 3. Reset standard : chaque élément calcule ses bordures proprement */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* 4. Le Body : prend toute la hauteur, fond sombre, pas de centrage bizarre */
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-panel);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 5. Le conteneur racine de Vue (#app) */
+#app {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
