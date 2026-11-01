@@ -19,7 +19,7 @@ const targetSelector = ref<string|null>(null);
 // 3. Fonction pour ajouter une position
 function addPosition(type: PositionSlot['type']) {
   const defaultLabels: Record<PositionSlot['type'], string> = {
-    fixed: 'FIXE',
+    fixed: '?',
     lower: 'a-z',
     upper: 'A-Z',
     digit: '0-9',

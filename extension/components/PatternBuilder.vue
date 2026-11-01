@@ -8,6 +8,16 @@ const {
     removePosition,
     maskPreview,
 } = usePattern();
+
+const editingIndex = ref<number|null>(null);
+
+function startEditing(idx:number) {
+  editingIndex.value = idx;
+}
+
+function stopEditing() {
+  editingIndex.value = null
+}
 </script>
 
 <template>
@@ -37,16 +47,36 @@ const {
             :key="pos.id"
             :class="['pos-card', `pos-type-${pos.type}`]">
             <span class="pos-card-index">P{{idx + 1}}</span>
-            <span class="pos-card-pill">{{ pos.type === 'fixed' ? `'${pos.label}'` : pos.label }}</span>
+
+            <!-- 1. Mode saisie : petit input quand on clique sur un slot fixe -->
+            <input
+              v-if="pos.type === 'fixed' && editingIndex === idx"
+              v-model="pos.label"
+              class="pos-card-input"
+              type="text"
+              autofocus
+              @blur="stopEditing"
+              @keydown.enter="stopEditing"
+            />
+
+            <!-- 2. Mode affichage normal cliquable -->
+            <span
+              v-else
+              class="pos-card-pill"
+              :title="pos.type === 'fixed' ? 'Cliquer pour modifier la valeur' : ''"
+              @click="pos.type === 'fixed' ? startEditing(idx) : null"
+            >
+              {{ pos.type === 'fixed' ? `'${pos.label}'` : pos.label }}
+            </span>
             <button class="pos-card-remove" @click="positions.splice(idx, 1)">×</button>
         </div>
       </div>
 
-        <div v-if="positions.length > 0" class="pattern-preview">
-            <span class="pattern-preview-label">MASQUE</span>
-            <span class="pattern-preview-separator">·</span>
-            <code class="pattern-preview-text">{{ maskPreview }}</code>
-        </div>
+      <div v-if="positions.length > 0" class="pattern-preview">
+          <span class="pattern-preview-label">MASQUE</span>
+          <span class="pattern-preview-separator">·</span>
+          <code class="pattern-preview-text">{{ maskPreview }}</code>
+      </div>
     </div>
 
     <!-- 3. Boutons d'ajout rapide -->
@@ -264,5 +294,19 @@ const {
   padding: 2px 6px;
   border-radius: 4px;
   letter-spacing: 0.5px;
+}
+
+.pos-card-input {
+  width: 50px;
+  background: #1e293b;
+  border: 1.5px solid var(--cyan-accent);
+  border-radius: 999px;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  padding: 2px 6px;
+  outline: none;
 }
 </style>
