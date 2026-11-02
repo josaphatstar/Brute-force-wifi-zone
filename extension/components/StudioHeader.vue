@@ -1,7 +1,15 @@
 <script setup lang="ts">
+  import { ref } from 'vue';
   import { Target, Crosshair } from 'lucide-vue-next';
 
   const isInspecting = ref(false);
+
+  // Dès qu'un champ est sélectionné sur la page, désactiver immédiatement le bouton viseur
+  browser.runtime.onMessage.addListener((message) => {
+    if (message.action === 'INPUT_SELECTED' || message.action === 'STOP_INSPECT') {
+      isInspecting.value = false;
+    }
+  });
 
   async function toggleInspect(){
     isInspecting.value = !isInspecting.value;
@@ -98,31 +106,35 @@
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   border-radius: 999px;
-  padding: 5px 13px;
+  padding: 6px 12px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-inspect-toggle:hover {
+  border-color: var(--cyan-accent);
+  color: var(--text-main);
 }
 .btn-inspect-toggle.active {
-  background: rgba(0, 220, 130, 0.1);
-  border-color: var(--nuxt-green);
-  color: var(--nuxt-green);
-  box-shadow: 0 0 14px var(--nuxt-green-glow);
+  background: rgba(0, 199, 255, 0.12);
+  border-color: var(--cyan-accent);
+  color: var(--cyan-accent);
+  box-shadow: 0 0 12px rgba(0, 199, 255, 0.2);
 }
 .inspect-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--nuxt-green);
-  box-shadow: 0 0 8px var(--nuxt-green);
+  background: var(--cyan-accent);
+  box-shadow: 0 0 8px var(--cyan-accent);
   animation: pulse-dot 1.5s infinite;
 }
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(0.85); }
+  50% { opacity: 0.4; transform: scale(0.85); }
 }
 </style>
-

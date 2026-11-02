@@ -222,5 +222,16 @@ export default defineContentScript({
       });
 
     }, true);
+
+    // 9. Touche Échap pour annuler l'inspection
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isInspecting) {
+        isInspecting = false;
+        overlay.style.setProperty('display', 'none', 'important');
+        errorToast.style.setProperty('display', 'none', 'important');
+        hoveredElement = null;
+        browser.runtime.sendMessage({ action: 'STOP_INSPECT' });
+      }
+    });
   },
 });

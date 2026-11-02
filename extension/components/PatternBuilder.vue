@@ -21,7 +21,13 @@ function startEditing(idx: number) {
   editingIndex.value = idx;
 }
 
-function stopEditing() {
+function stopEditing(pos?: any) {
+  if (pos) {
+    if (!pos.label.trim()) {
+      pos.label = '?';
+    }
+    pos.val = pos.label;
+  }
   editingIndex.value = null;
 }
 </script>
@@ -77,16 +83,17 @@ function stopEditing() {
         >
           <span class="pos-card-index">P{{ idx + 1 }}</span>
 
-          <!-- Mode saisie inline pour valeur fixe -->
+          <!-- Mode saisie inline pour chaîne de caractères fixe -->
           <input
             v-if="pos.type === 'fixed' && editingIndex === idx"
             v-model="pos.label"
             class="pos-card-input"
             type="text"
-            maxlength="1"
+            :size="Math.max(pos.label?.length || 1, 2)"
+            placeholder="chaîne..."
             autofocus
-            @blur="stopEditing"
-            @keydown.enter="stopEditing"
+            @blur="stopEditing(pos)"
+            @keydown.enter="stopEditing(pos)"
           />
 
           <!-- Mode affichage normal cliquable -->
@@ -406,7 +413,8 @@ function stopEditing() {
 }
 
 .pos-card-input {
-  width: 44px;
+  min-width: 32px;
+  max-width: 160px;
   background: #1e293b;
   border: 1.5px solid var(--cyan-accent);
   border-radius: 4px;
@@ -415,7 +423,8 @@ function stopEditing() {
   font-size: 11px;
   font-weight: 700;
   text-align: center;
-  padding: 2px 4px;
+  padding: 2px 6px;
   outline: none;
+  box-sizing: content-box;
 }
 </style>
