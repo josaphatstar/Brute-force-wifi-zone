@@ -5,37 +5,58 @@ export interface PositionSlot {
   id: string;
   type: 'fixed' | 'lower' | 'upper' | 'digit' | 'alphanum';
   label: string;
+  val: string;
+  count: number;
 }
 
-// 2. La liste partagée de nos positions
-const positions = ref<PositionSlot[]>([]);
+export interface Field {
+  id: number;
+  name: string;        // Nom intelligent (ex: "username", "password", ou "Cible #1")
+  selector: string;
+  inputType: string;
+  positions: PositionSlot[];
+  validated: boolean;
+}
 
-// Enregistrement de la selection de la cible 
-const targetSelector = ref<string|null>(null);
+const fields = ref<Field[]>([
+  { id: 1, name: 'CIBLE 1', selector: '', inputType: '', positions: [], validated: false },
+  { id: 2, name: 'CIBLE 2', selector: '', inputType: '', positions: [], validated: false },
+]);
 
+const MAX_FIELDS = 2;
 
+const activeFieldIndex = ref(0);
+const currentField = computed(() => fields.value[activeFieldIndex.value]);
+const positions = computed(() => currentField.value.positions);
+const hasTarget = computed(() => currentField.value.selector !== '');
 
+// Navigation entre les champs
+function goToField(index: number) {
+  if (index >= 0 && index < MAX_FIELDS) {
+    activeFieldIndex.value = index;
+  }
+}
 
-// 3. Fonction pour ajouter une position
-function addPosition(type: PositionSlot['type']) {
-  const defaultLabels: Record<PositionSlot['type'], string> = {
-    fixed: '?',
-    lower: 'a-z',
-    upper: 'A-Z',
-    digit: '0-9',
-    alphanum: 'a-z0-9',
+// Crée un slot complet selon le type
+function createPosition(type: PositionSlot['type']): PositionSlot {
+  const map: Record<PositionSlot['type'], Omit<PositionSlot, 'id'>> = {
+    fixed:    { type: 'fixed',    label: '?',      val: '?',                                     count: 1  },
+    lower:    { type: 'lower',    label: 'a-z',    val: 'abcdefghijklmnopqrstuvwxyz',            count: 26 },
+    upper:    { type: 'upper',    label: 'A-Z',    val: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',            count: 26 },
+    digit:    { type: 'digit',    label: '0-9',    val: '0123456789',                             count: 10 },
+    alphanum: { type: 'alphanum', label: 'a-z0-9', val: 'abcdefghijklmnopqrstuvwxyz0123456789',  count: 36 },
   };
+  return { id: String(Date.now()), ...map[type] };
+}
 
-  positions.value.push({
-    id: String(Date.now()),
-    type,
-    label: defaultLabels[type],
-  });
+// Ajoute une position au champ actif
+function addPosition(type: PositionSlot['type']) {
+  fields.value[activeFieldIndex.value].positions.push(createPosition(type));
 }
 
 // 4. Fonction pour supprimer une position
 function removePosition(index: number) {
-  positions.value.splice(index, 1);
+  fields.value[activeFieldIndex.value].positions.splice(index, 1);
 }
 
 // 5. Calcul du masque (ex: "[0-9] [0-9] [0-9]")
@@ -46,23 +67,9 @@ const maskPreview = computed(() => {
 });
 
 const totalCombinations = computed(() => {
-    if (positions.value.length === 0)
-        return 0;
-
-    const possibilities : Record<PositionSlot['type'], number> = {
-        fixed : 1,
-        lower : 26,
-        upper : 26,
-        digit : 10,
-        alphanum : 62,
-    }
-
-    let total = 1;
-    for (const pos of positions.value){
-        total = total * possibilities[pos.type];
-    }
-    return total;
-})
+  if (positions.value.length === 0) return 0;
+  return positions.value.reduce((total, p) => total * p.count, 1);
+});
 
 // Calcul/Estimation du temps d'execution
 const estimatedTime = computed(() => {
@@ -85,22 +92,48 @@ const estimatedTime = computed(() => {
   return `${hours}h ${remainingMinutes}m`;
 });
 
+// Réception des événements de sélection
 browser.runtime.onMessage.addListener((message) => {
   if (message.action === 'INPUT_SELECTED') {
-    targetSelector.value = message.selector;
-    console.log('🎯 Cible enregistrée dans la Sidepanel :', message.selector);
+    const field = fields.value[activeFieldIndex.value];
+    field.selector  = message.selector;
+    field.inputType = message.inputType ?? '';
+
+    // Déduction automatique et intelligente du libellé :
+    // 1. Attribut name (ex: "username", "voucher", "ticket")
+    // 2. Attribut id (ex: "inputPassword" -> "password" ou "#id")
+    // 3. Type si spécifique (ex: "password")
+    // 4. Fallback sur le sélecteur
+    let smartName = message.name;
+    if (!smartName && message.id) {
+      smartName = `#${message.id}`;
+    }
+    if (!smartName && message.inputType === 'password') {
+      smartName = 'password';
+    }
+    if (!smartName) {
+      smartName = message.selector;
+    }
+
+    field.name = smartName;
+    console.log(`🎯 Champ #${field.id} [${field.name}] lié :`, message.selector);
   }
 });
 
-
 export function usePattern() {
-    return {
-        positions,
-        targetSelector,
-        addPosition,
-        removePosition,
-        maskPreview,
-        totalCombinations,
-        estimatedTime,
-    }
+  return {
+    fields,
+    activeFieldIndex,
+    currentField,
+    positions,
+    hasTarget,
+    maskPreview,
+    totalCombinations,
+    estimatedTime,
+    MAX_FIELDS,
+    addPosition,
+    removePosition,
+    createPosition,
+    goToField,
+  };
 }

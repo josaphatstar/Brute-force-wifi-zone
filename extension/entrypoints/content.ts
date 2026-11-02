@@ -1,19 +1,20 @@
 export default defineContentScript({
   matches: ['*://*/*', 'file:///*'],
   registration: 'manifest',
+
   main() {
-    console.log('🎯 Content Script DevTools prêt sur la page !');
+    console.log('⚡ Content script Nuxt DevTools chargé sur la page.');
 
     let isInspecting = false;
     let hoveredElement: HTMLElement | null = null;
     let selectedElement: HTMLElement | null = null;
-    let toastTimeout: ReturnType<typeof setTimeout> | null = null;
+    let toastTimeout: any = null;
 
-    // 1. Injecter les animations CSS (shake) dans la page
+    // 1. Injection du style de l'animation de secousse (shake)
     const styleEl = document.createElement('style');
     styleEl.textContent = `
       @keyframes devtools-shake {
-        10%, 90% { transform: translate3d(-2px, 0, 0); }
+        10%, 90% { transform: translate3d(-1px, 0, 0); }
         20%, 80% { transform: translate3d(2px, 0, 0); }
         30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
         40%, 60% { transform: translate3d(4px, 0, 0); }
@@ -22,11 +23,11 @@ export default defineContentScript({
         animation: devtools-shake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
       }
     `;
-    (document.head || document.documentElement).appendChild(styleEl);
+    document.head.appendChild(styleEl);
 
-    // 2. Cadre d'inspection flottant
+    // 2. Création de l'overlay DevTools
     const overlay = document.createElement('div');
-    overlay.id = 'devtools-hover-box';
+    overlay.id = '__devtools-universal-overlay';
     overlay.style.cssText = `
       position: fixed !important;
       pointer-events: none !important;
@@ -36,17 +37,17 @@ export default defineContentScript({
       box-shadow: 0 0 16px rgba(0, 199, 255, 0.45) !important;
       border-radius: 4px !important;
       display: none !important;
+      transition: top 0.05s ease-out, left 0.05s ease-out, width 0.05s ease-out, height 0.05s ease-out !important;
       box-sizing: border-box !important;
-      transition: top 0.03s ease-out, left 0.03s ease-out, width 0.03s ease-out, height 0.03s ease-out !important;
     `;
 
-    // 3. Pilule d'information supérieure (Tag & Dimensions)
+    // 3. Pastille informative DevTools (tag, id, dimensions)
     const pillTag = document.createElement('div');
+    pillTag.id = '__devtools-pill-tag';
     pillTag.style.cssText = `
       position: absolute !important;
       top: -28px !important;
       left: 0 !important;
-      pointer-events: none !important;
       background: #090e1a !important;
       border: 1px solid #00c7ff !important;
       border-radius: 6px !important;
@@ -54,22 +55,24 @@ export default defineContentScript({
       font-family: monospace !important;
       font-size: 11px !important;
       font-weight: 700 !important;
-      color: #ffffff !important;
+      color: #fff !important;
       display: flex !important;
       align-items: center !important;
       gap: 6px !important;
       white-space: nowrap !important;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7) !important;
-      z-index: 2147483647 !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.7) !important;
+      pointer-events: none !important;
     `;
     overlay.appendChild(pillTag);
 
-    // 4. Toast d'erreur contextuel (Style exact du prototype)
+    // 4. Toast d'erreur contextuel (quand clic invalide)
     const errorToast = document.createElement('div');
+    errorToast.id = '__devtools-error-toast';
     errorToast.style.cssText = `
       position: absolute !important;
-      bottom: calc(100% + 35px) !important;
-      left: 0 !important;
+      bottom: calc(100% + 34px) !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
       background: #190e14 !important;
       border: 1px solid rgba(239, 68, 68, 0.8) !important;
       color: #fecaca !important;
@@ -84,29 +87,23 @@ export default defineContentScript({
       display: none !important;
       align-items: center !important;
       gap: 6px !important;
-      z-index: 2147483647 !important;
     `;
-    errorToast.innerHTML = `<span>⛔</span> <span id="devtoolsErrorText">Veuillez sélectionner un champ de saisie valide</span>`;
     overlay.appendChild(errorToast);
 
     function ensureOverlayAttached() {
-      if (!document.getElementById('devtools-hover-box')) {
-        (document.body || document.documentElement).appendChild(overlay);
+      if (!document.body.contains(overlay)) {
+        document.body.appendChild(overlay);
       }
     }
 
-    // Fonction d'affichage de l'erreur avec tremblement
     function triggerSelectionError(message: string) {
-      const errorText = errorToast.querySelector('#devtoolsErrorText');
-      if (errorText) errorText.textContent = message;
-
-      // Afficher le toast rouge
+      errorToast.innerHTML = `<span style="font-size: 13px;">⛔</span> <span>${message}</span>`;
       errorToast.style.setProperty('display', 'flex', 'important');
 
-      // Faire rougir le cadre temporairement
+      // Passer le cadre en rouge sang immédiatement
       overlay.style.setProperty('border-color', '#ef4444', 'important');
       overlay.style.setProperty('background', 'rgba(239, 68, 68, 0.12)', 'important');
-      overlay.style.setProperty('box-shadow', '0 0 18px rgba(239, 68, 68, 0.6)', 'important');
+      overlay.style.setProperty('box-shadow', '0 0 16px rgba(239, 68, 68, 0.55)', 'important');
 
       // Déclencher l'animation de secousse (shake)
       overlay.classList.remove('devtools-shaking');
@@ -219,6 +216,7 @@ export default defineContentScript({
         action: 'INPUT_SELECTED',
         selector: selector,
         tagName: target.tagName,
+        inputType: (target as HTMLInputElement).type || 'text',
         id: target.id || null,
         name: target.getAttribute('name') || null,
       });

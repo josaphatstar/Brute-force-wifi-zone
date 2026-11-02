@@ -1,36 +1,64 @@
 <script setup lang="ts">
-import {usePattern} from '@/composables/usePattern';
+import { ref } from 'vue';
+import { usePattern } from '@/composables/usePattern';
 
 const {
-    positions,
-    targetSelector,
-    addPosition,
-    removePosition,
-    maskPreview,
+  fields,
+  activeFieldIndex,
+  currentField,
+  positions,
+  hasTarget,
+  maskPreview,
+  addPosition,
+  removePosition,
+  goToField,
+  MAX_FIELDS,
 } = usePattern();
 
 const editingIndex = ref<number|null>(null);
 
-function startEditing(idx:number) {
+function startEditing(idx: number) {
   editingIndex.value = idx;
 }
 
 function stopEditing() {
-  editingIndex.value = null
+  editingIndex.value = null;
 }
 </script>
 
 <template>
   <div class="pattern-builder">
     
-        <!-- Barre de la cible sélectionnée -->
+    <!-- Navigation entre les champs (Onglets segmentés modernes) -->
+    <div class="fields-segmented-tabs">
+      <button
+        v-for="(f, i) in fields"
+        :key="f.id"
+        :class="['tab-item', { 'is-active': activeFieldIndex === i }]"
+        type="button"
+        @click="goToField(i)"
+      >
+        <span class="tab-indicator" :class="{ 'has-target': f.selector !== '' }">
+          {{ f.selector !== '' ? '●' : '○' }}
+        </span>
+        <span class="tab-label">{{ f.name }}</span>
+        <span v-if="f.selector" class="tab-badge-tag">{{ f.positions.length }} pos</span>
+      </button>
+    </div>
+
+    <!-- Barre de la cible sélectionnée -->
     <div class="target-row">
       <div class="target-info">
-        <code :class="['target-value', { 'is-empty': !targetSelector }]">
-          {{ targetSelector || 'Aucun champ sélectionné (cliquez sur Viseur)' }}
+        <code :class="['target-value', { 'is-empty': !hasTarget }]">
+          {{ currentField.selector || 'Aucun champ sélectionné (cliquez sur Viseur)' }}
         </code>
       </div>
-      <span v-if="targetSelector" class="target-badge">VERROUILLÉ</span>
+      <span v-if="hasTarget" class="target-lock-badge" title="Champ verrouillé">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </span>
     </div>
 
     <!-- 1. En-tête -->
@@ -43,58 +71,123 @@ function stopEditing() {
     <div class="pattern-track-container">
       <div class="position-cards-track">
         <div
-            v-for="(pos, idx) in positions"
-            :key="pos.id"
-            :class="['pos-card', `pos-type-${pos.type}`]">
-            <span class="pos-card-index">P{{idx + 1}}</span>
+          v-for="(pos, idx) in positions"
+          :key="pos.id"
+          :class="['pos-card', `pos-type-${pos.type}`]"
+        >
+          <span class="pos-card-index">P{{ idx + 1 }}</span>
 
-            <!-- 1. Mode saisie : petit input quand on clique sur un slot fixe -->
-            <input
-              v-if="pos.type === 'fixed' && editingIndex === idx"
-              v-model="pos.label"
-              class="pos-card-input"
-              type="text"
-              autofocus
-              @blur="stopEditing"
-              @keydown.enter="stopEditing"
-            />
+          <!-- Mode saisie inline pour valeur fixe -->
+          <input
+            v-if="pos.type === 'fixed' && editingIndex === idx"
+            v-model="pos.label"
+            class="pos-card-input"
+            type="text"
+            maxlength="1"
+            autofocus
+            @blur="stopEditing"
+            @keydown.enter="stopEditing"
+          />
 
-            <!-- 2. Mode affichage normal cliquable -->
-            <span
-              v-else
-              class="pos-card-pill"
-              :title="pos.type === 'fixed' ? 'Cliquer pour modifier la valeur' : ''"
-              @click="pos.type === 'fixed' ? startEditing(idx) : null"
-            >
-              {{ pos.type === 'fixed' ? `'${pos.label}'` : pos.label }}
-            </span>
-            <button class="pos-card-remove" @click="positions.splice(idx, 1)">×</button>
+          <!-- Mode affichage normal cliquable -->
+          <span
+            v-else
+            class="pos-card-pill"
+            :title="pos.type === 'fixed' ? 'Cliquer pour modifier la valeur' : ''"
+            @click="pos.type === 'fixed' ? startEditing(idx) : null"
+          >
+            {{ pos.type === 'fixed' ? `'${pos.label}'` : pos.label }}
+          </span>
+          <button class="pos-card-remove" title="Supprimer" @click="removePosition(idx)">×</button>
         </div>
       </div>
 
       <div v-if="positions.length > 0" class="pattern-preview">
-          <span class="pattern-preview-label">MASQUE</span>
-          <span class="pattern-preview-separator">·</span>
-          <code class="pattern-preview-text">{{ maskPreview }}</code>
+        <span class="pattern-preview-label">MASQUE</span>
+        <span class="pattern-preview-separator">·</span>
+        <code class="pattern-preview-text">{{ maskPreview }}</code>
       </div>
     </div>
 
-    <!-- 3. Boutons d'ajout rapide -->
+    <!-- 3. Boutons d'ajout rapide (Palette unifiée sobre & pro) -->
     <div class="quick-add-row">
-      <button class="btn-quick-add qadd-fixed" @click="addPosition('fixed')">+ Fixe</button>
-      <button class="btn-quick-add qadd-lower" @click="addPosition('lower')">+ a-z</button>
-      <button class="btn-quick-add qadd-upper" @click="addPosition('upper')">+ A-Z</button>
-      <button class="btn-quick-add qadd-digit" @click="addPosition('digit')">+ 0-9</button>
-      <button class="btn-quick-add qadd-alphanum" @click="addPosition('alphanum')">+ a-z0-9</button>
+      <button class="btn-quick-add" :disabled="!hasTarget" @click="addPosition('fixed')">+ Fixe</button>
+      <button class="btn-quick-add" :disabled="!hasTarget" @click="addPosition('lower')">+ a-z</button>
+      <button class="btn-quick-add" :disabled="!hasTarget" @click="addPosition('upper')">+ A-Z</button>
+      <button class="btn-quick-add" :disabled="!hasTarget" @click="addPosition('digit')">+ 0-9</button>
+      <button class="btn-quick-add" :disabled="!hasTarget" @click="addPosition('alphanum')">+ a-z0-9</button>
     </div>
   </div>
 </template>
+
 <style scoped>
 /* 1. Disposition globale du composant */
 .pattern-builder {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* Onglets segmentés modernes (Navigation des champs) */
+.fields-segmented-tabs {
+  display: flex;
+  background: #090e1a;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 4px;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab-item:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tab-item.is-active {
+  background: #131929;
+  color: #fff;
+  border-color: rgba(0, 199, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.tab-indicator {
+  font-size: 8px;
+  color: var(--text-dim);
+}
+
+.tab-indicator.has-target {
+  color: #00dc82; /* Vert : cible déjà configurée */
+}
+
+.tab-item.is-active .tab-indicator {
+  color: var(--cyan-accent); /* Cyan : champ actif en cours d'édition */
+}
+
+.tab-badge-tag {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--text-muted);
 }
 
 /* 2. En-tête : Titre et badge */
@@ -138,15 +231,21 @@ function stopEditing() {
   gap: 6px;
 }
 
-/* 4. Les cartes individuelles de caractères */
+/* 4. Les cartes individuelles de caractères - Style sobre et unifié */
 .pos-card {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   background: #090e1a;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 6px;
   padding: 4px 6px 4px 8px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.pos-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #0d1526;
 }
 
 .pos-card-index {
@@ -157,44 +256,51 @@ function stopEditing() {
 }
 
 .pos-card-pill {
-  padding: 3px 8px;
-  border: 1.5px solid currentColor;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: #cbd5e1;
+  border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pos-card-pill:hover {
+  border-color: rgba(0, 199, 255, 0.4);
+  color: #fff;
+  background: rgba(0, 199, 255, 0.08);
+}
+
+/* Accent subtil sur le caractère fixe personnalisé */
+.pos-type-fixed .pos-card-pill {
+  border-color: rgba(0, 199, 255, 0.3);
+  color: var(--cyan-accent);
+  background: rgba(0, 199, 255, 0.05);
 }
 
 .pos-card-remove {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(248, 113, 113, 0.3);
+  border: 1px solid rgba(248, 113, 113, 0.25);
   border-radius: 50%;
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(239, 68, 68, 0.08);
   color: #f87171;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
   padding: 0;
+  transition: all 0.15s ease;
 }
 
-/* Couleurs par type de caractère */
-.pos-type-fixed { border-color: rgba(148, 163, 184, 0.3); }
-.pos-type-fixed .pos-card-pill { color: #cbd5e1; }
-
-.pos-type-digit { border-color: rgba(192, 132, 252, 0.35); }
-.pos-type-digit .pos-card-pill { color: #c084fc; }
-
-.pos-type-lower { border-color: rgba(56, 189, 248, 0.35); }
-.pos-type-lower .pos-card-pill { color: #22d3ee; }
-
-.pos-type-upper { border-color: rgba(129, 140, 248, 0.35); }
-.pos-type-upper .pos-card-pill { color: #60a5fa; }
-
-.pos-type-alphanum { border-color: rgba(52, 211, 153, 0.35); }
-.pos-type-alphanum .pos-card-pill { color: #34d399; }
+.pos-card-remove:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: #f87171;
+}
 
 /* 5. Le ruban de prévisualisation du masque */
 .pattern-preview {
@@ -223,7 +329,7 @@ function stopEditing() {
   color: var(--cyan-accent);
 }
 
-/* 6. Les boutons du bas (Quick-Add) */
+/* 6. Les boutons du bas (Quick-Add) - Palette unifiée, moderne & sobre */
 .quick-add-row {
   display: flex;
   gap: 5px;
@@ -231,22 +337,31 @@ function stopEditing() {
 
 .btn-quick-add {
   flex: 1;
-  background: #0d1526;
+  background: #090e1a;
   border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
-  padding: 6px 2px;
-  border-radius: 999px;
+  padding: 7px 2px;
+  border-radius: 6px;
   cursor: pointer;
   text-align: center;
+  transition: all 0.15s ease;
 }
 
-.qadd-fixed { color: #94a3b8; border-color: rgba(148, 163, 184, 0.25); }
-.qadd-lower { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
-.qadd-upper { color: #818cf8; border-color: rgba(129, 140, 248, 0.35); }
-.qadd-digit { color: #c084fc; border-color: rgba(192, 132, 252, 0.35); }
-.qadd-alphanum { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
+.btn-quick-add:hover:not(:disabled) {
+  border-color: rgba(0, 199, 255, 0.35);
+  background: rgba(0, 199, 255, 0.06);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.btn-quick-add:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 
 /* Barre de cible */
 .target-row {
@@ -266,12 +381,6 @@ function stopEditing() {
   gap: 8px;
 }
 
-.target-label {
-  font-weight: 700;
-  color: var(--text-dim);
-  font-size: 10px;
-}
-
 .target-value {
   font-family: var(--font-mono);
   color: #00dc82;
@@ -284,29 +393,29 @@ function stopEditing() {
   font-style: italic;
 }
 
-.target-badge {
-  font-size: 9px;
-  font-family: var(--font-mono);
-  font-weight: 800;
+.target-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
   color: #00dc82;
   background: rgba(0, 220, 130, 0.1);
   border: 1px solid rgba(0, 220, 130, 0.3);
-  padding: 2px 6px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
+  border-radius: 5px;
 }
 
 .pos-card-input {
-  width: 50px;
+  width: 44px;
   background: #1e293b;
   border: 1.5px solid var(--cyan-accent);
-  border-radius: 999px;
+  border-radius: 4px;
   color: #fff;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   text-align: center;
-  padding: 2px 6px;
+  padding: 2px 4px;
   outline: none;
 }
 </style>
