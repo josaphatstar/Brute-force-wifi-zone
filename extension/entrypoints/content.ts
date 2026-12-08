@@ -10,7 +10,6 @@ export default defineContentScript({
     let selectedElement: HTMLElement | null = null;
     let toastTimeout: any = null;
 
-    // 1. Injection du style de l'animation de secousse (shake)
     const styleEl = document.createElement('style');
     styleEl.textContent = `
       @keyframes devtools-shake {

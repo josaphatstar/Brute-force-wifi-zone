@@ -1,6 +1,5 @@
 import { ref, computed } from 'vue';
 
-// 1. Le moule d'un caractère (exporté pour être utilisable partout)
 export interface PositionSlot {
   id: string;
   type: 'fixed' | 'lower' | 'upper' | 'digit' | 'alphanum';
@@ -11,7 +10,7 @@ export interface PositionSlot {
 
 export interface Field {
   id: number;
-  name: string;        // Nom intelligent (ex: "username", "password", ou "Cible #1")
+  name: string;        
   selector: string;
   inputType: string;
   positions: PositionSlot[];
@@ -30,14 +29,12 @@ const currentField = computed<Field>(() => fields.value[activeFieldIndex.value] 
 const positions = computed(() => currentField.value.positions);
 const hasTarget = computed(() => currentField.value.selector !== '');
 
-// Navigation entre les champs
 function goToField(index: number) {
   if (index >= 0 && index < MAX_FIELDS) {
     activeFieldIndex.value = index;
   }
 }
 
-// Crée un slot complet selon le type
 function createPosition(type: PositionSlot['type']): PositionSlot {
   const map: Record<PositionSlot['type'], Omit<PositionSlot, 'id'>> = {
     fixed:    { type: 'fixed',    label: '?',      val: '?',                                     count: 1  },
@@ -49,17 +46,14 @@ function createPosition(type: PositionSlot['type']): PositionSlot {
   return { id: String(Date.now()), ...map[type] };
 }
 
-// Ajoute une position au champ actif
 function addPosition(type: PositionSlot['type']) {
   currentField.value.positions.push(createPosition(type));
 }
 
-// 4. Fonction pour supprimer une position
 function removePosition(index: number) {
   currentField.value.positions.splice(index, 1);
 }
 
-// 5. Calcul du masque (ex: "[0-9] [0-9] [0-9]")
 const maskPreview = computed(() => {
   return positions.value
     .map(p => p.type === 'fixed' ? `'${p.label}'` : `[${p.label}]`)
@@ -71,12 +65,11 @@ const totalCombinations = computed(() => {
   return positions.value.reduce((total, p) => total * p.count, 1);
 });
 
-// Calcul/Estimation du temps d'execution
 const estimatedTime = computed(() => {
   const total = totalCombinations.value;
   if (total === 0) return '—';
 
-  const totalSeconds = total * 0.5; // 500ms = 0.5s
+  const totalSeconds = total * 0.5; 
 
   if (totalSeconds < 60) {
     return `${Math.round(totalSeconds)}s`;
@@ -92,18 +85,12 @@ const estimatedTime = computed(() => {
   return `${hours}h ${remainingMinutes}m`;
 });
 
-// Réception des événements de sélection
 browser.runtime.onMessage.addListener((message) => {
   if (message.action === 'INPUT_SELECTED') {
     const field = currentField.value;
     field.selector  = message.selector;
     field.inputType = message.inputType ?? '';
 
-    // Déduction automatique et intelligente du libellé :
-    // 1. Attribut name (ex: "username", "voucher", "ticket")
-    // 2. Attribut id (ex: "inputPassword" -> "password" ou "#id")
-    // 3. Type si spécifique (ex: "password")
-    // 4. Fallback sur le sélecteur
     let smartName = message.name;
     if (!smartName && message.id) {
       smartName = `#${message.id}`;
