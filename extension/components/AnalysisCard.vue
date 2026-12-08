@@ -25,7 +25,6 @@ const {
 </template>
 
 <style scoped>
-/* 1. Conteneur global et titre */
 .analysis-section {
   display: flex;
   flex-direction: column;
@@ -39,7 +38,6 @@ const {
   color: var(--text-dim);
 }
 
-/* 2. Carte principale sombre */
 .analysis-card {
   background: var(--bg-card);
   border: 1px solid var(--border-card);
@@ -50,7 +48,6 @@ const {
   gap: 10px;
 }
 
-/* 3. Ligne d'entropie */
 .entropy-row {
   display: flex;
   align-items: center;
@@ -71,7 +68,6 @@ const {
   letter-spacing: 0.02em;
 }
 
-/* 4. Barre fine d'entropie (3px) */
 .entropy-track {
   height: 3px;
   background: #1e293b;
@@ -86,7 +82,6 @@ const {
   transition: width 0.3s ease;
 }
 
-/* 5. Grille des deux métriques */
 .metrics-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

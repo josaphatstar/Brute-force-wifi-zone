@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { usePattern } from '@/composables/usePattern';
+import { usePattern, type PositionSlot } from '@/composables/usePattern';
 
 const {
   fields,
@@ -12,7 +12,6 @@ const {
   addPosition,
   removePosition,
   goToField,
-  MAX_FIELDS,
 } = usePattern();
 
 const editingIndex = ref<number|null>(null);
@@ -21,7 +20,7 @@ function startEditing(idx: number) {
   editingIndex.value = idx;
 }
 
-function stopEditing(pos?: any) {
+function stopEditing(pos?: PositionSlot) {
   if (pos) {
     if (!pos.label.trim()) {
       pos.label = '?';
@@ -35,7 +34,6 @@ function stopEditing(pos?: any) {
 <template>
   <div class="pattern-builder">
     
-    <!-- Navigation entre les champs (Onglets segmentés modernes) -->
     <div class="fields-segmented-tabs">
       <button
         v-for="(f, i) in fields"
@@ -52,7 +50,6 @@ function stopEditing(pos?: any) {
       </button>
     </div>
 
-    <!-- Barre de la cible sélectionnée -->
     <div class="target-row">
       <div class="target-info">
         <code :class="['target-value', { 'is-empty': !hasTarget }]">
@@ -67,13 +64,11 @@ function stopEditing(pos?: any) {
       </span>
     </div>
 
-    <!-- 1. En-tête -->
     <div class="section-header">
       <span class="section-title">MOTIF DE BRUTE-FORCE</span>
       <span class="pos-count-badge">{{ positions.length }} pos.</span>
     </div>
 
-    <!-- 2. Boîte centrale (Piste des cartes) -->
     <div class="pattern-track-container">
       <div class="position-cards-track">
         <div
@@ -83,7 +78,6 @@ function stopEditing(pos?: any) {
         >
           <span class="pos-card-index">P{{ idx + 1 }}</span>
 
-          <!-- Mode saisie inline pour chaîne de caractères fixe -->
           <input
             v-if="pos.type === 'fixed' && editingIndex === idx"
             v-model="pos.label"
@@ -96,7 +90,6 @@ function stopEditing(pos?: any) {
             @keydown.enter="stopEditing(pos)"
           />
 
-          <!-- Mode affichage normal cliquable -->
           <span
             v-else
             class="pos-card-pill"
@@ -116,7 +109,6 @@ function stopEditing(pos?: any) {
       </div>
     </div>
 
-    <!-- 3. Boutons d'ajout rapide (Palette unifiée sobre & pro) -->
     <div class="quick-add-row">
       <button class="btn-quick-add" :disabled="!hasTarget" @click="addPosition('fixed')">+ Fixe</button>
       <button class="btn-quick-add" :disabled="!hasTarget" @click="addPosition('lower')">+ a-z</button>
@@ -128,14 +120,12 @@ function stopEditing(pos?: any) {
 </template>
 
 <style scoped>
-/* 1. Disposition globale du composant */
 .pattern-builder {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-/* Onglets segmentés modernes (Navigation des champs) */
 .fields-segmented-tabs {
   display: flex;
   background: #090e1a;
@@ -197,7 +187,6 @@ function stopEditing(pos?: any) {
   color: var(--text-muted);
 }
 
-/* 2. En-tête : Titre et badge */
 .section-header {
   display: flex;
   align-items: center;
@@ -221,7 +210,6 @@ function stopEditing(pos?: any) {
   border-radius: 4px;
 }
 
-/* 3. Boîte centrale (Piste des cartes) */
 .pattern-track-container {
   background: var(--bg-card);
   border: 1px solid var(--border-card);
@@ -238,7 +226,6 @@ function stopEditing(pos?: any) {
   gap: 6px;
 }
 
-/* 4. Les cartes individuelles de caractères - Style sobre et unifié */
 .pos-card {
   display: inline-flex;
   align-items: center;
@@ -281,7 +268,6 @@ function stopEditing(pos?: any) {
   background: rgba(0, 199, 255, 0.08);
 }
 
-/* Accent subtil sur le caractère fixe personnalisé */
 .pos-type-fixed .pos-card-pill {
   border-color: rgba(0, 199, 255, 0.3);
   color: var(--cyan-accent);
@@ -309,7 +295,6 @@ function stopEditing(pos?: any) {
   border-color: #f87171;
 }
 
-/* 5. Le ruban de prévisualisation du masque */
 .pattern-preview {
   display: flex;
   align-items: center;
@@ -336,7 +321,6 @@ function stopEditing(pos?: any) {
   color: var(--cyan-accent);
 }
 
-/* 6. Les boutons du bas (Quick-Add) - Palette unifiée, moderne & sobre */
 .quick-add-row {
   display: flex;
   gap: 5px;
@@ -370,7 +354,6 @@ function stopEditing(pos?: any) {
   pointer-events: none;
 }
 
-/* Barre de cible */
 .target-row {
   display: flex;
   align-items: center;

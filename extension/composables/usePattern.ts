@@ -26,7 +26,7 @@ const fields = ref<Field[]>([
 const MAX_FIELDS = 2;
 
 const activeFieldIndex = ref(0);
-const currentField = computed(() => fields.value[activeFieldIndex.value]);
+const currentField = computed<Field>(() => fields.value[activeFieldIndex.value] ?? fields.value[0]!);
 const positions = computed(() => currentField.value.positions);
 const hasTarget = computed(() => currentField.value.selector !== '');
 
@@ -51,12 +51,12 @@ function createPosition(type: PositionSlot['type']): PositionSlot {
 
 // Ajoute une position au champ actif
 function addPosition(type: PositionSlot['type']) {
-  fields.value[activeFieldIndex.value].positions.push(createPosition(type));
+  currentField.value.positions.push(createPosition(type));
 }
 
 // 4. Fonction pour supprimer une position
 function removePosition(index: number) {
-  fields.value[activeFieldIndex.value].positions.splice(index, 1);
+  currentField.value.positions.splice(index, 1);
 }
 
 // 5. Calcul du masque (ex: "[0-9] [0-9] [0-9]")
@@ -95,7 +95,7 @@ const estimatedTime = computed(() => {
 // Réception des événements de sélection
 browser.runtime.onMessage.addListener((message) => {
   if (message.action === 'INPUT_SELECTED') {
-    const field = fields.value[activeFieldIndex.value];
+    const field = currentField.value;
     field.selector  = message.selector;
     field.inputType = message.inputType ?? '';
 

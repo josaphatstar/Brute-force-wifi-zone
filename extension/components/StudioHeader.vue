@@ -4,7 +4,6 @@
 
   const isInspecting = ref(false);
 
-  // Dès qu'un champ est sélectionné sur la page, désactiver immédiatement le bouton viseur
   browser.runtime.onMessage.addListener((message) => {
     if (message.action === 'INPUT_SELECTED' || message.action === 'STOP_INSPECT') {
       isInspecting.value = false;
