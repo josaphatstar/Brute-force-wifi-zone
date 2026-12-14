@@ -1,13 +1,37 @@
 <script setup lang="ts">
-// On ajoutera la logique juste après avoir validé le visuel
+  import { usePattern } from '@/composables/usePattern';
+
+const { currentField } = usePattern();
+
+async function testFill() {
+
+  const [tab] = await browser.tabs.query({
+    active: true,
+    lastFocusedWindow: true,  
+  });
+
+  if (!tab?.id) return;
+
+  await browser.tabs.sendMessage(tab.id, {
+    action: 'TEST_FILL',
+    selector: currentField.value.selector,
+  });
+
+}
 </script>
 
 <template>
   <div class="execution-section">
     <span class="section-title">CONTRÔLE D'EXÉCUTION</span>
+    <button
+      class="btn-run"
+      type="button"
+      @click="testFill"
+    >
+      Démarrer test
+    </button>
 
     <div class="execution-card">
-      <!-- 1. Ligne de statut -->
       <div class="status-row">
         <span class="status-text">Prêt à tester</span>
         <span class="status-badge">
@@ -16,7 +40,6 @@
         </span>
       </div>
 
-      <!-- 2. Barre de progression -->
       <div class="progress-heading">
         <span>Progression</span>
         <span class="progress-percent">0%</span>
@@ -25,7 +48,6 @@
         <div class="progress-bar" style="width: 0%;"></div>
       </div>
 
-      <!-- 3. Boutons de contrôle -->
       <div class="actions-row">
         <button class="btn-run" type="button">
           Démarrer

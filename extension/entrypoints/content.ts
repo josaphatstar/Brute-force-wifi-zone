@@ -130,6 +130,15 @@ export default defineContentScript({
           hoveredElement = null;
         }
       }
+
+      if (message.action === 'TEST_FILL') {
+        const element = document.querySelector(message.selector);
+
+        if (element instanceof HTMLInputElement) {
+          element.value = "TEST";
+        }
+      }
+
     });
 
     // 6. Survol universel de tous les éléments
