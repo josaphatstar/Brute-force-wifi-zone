@@ -135,7 +135,7 @@ export default defineContentScript({
         const element = document.querySelector(message.selector);
 
         if (element instanceof HTMLInputElement) {
-          element.value = "TEST";
+          element.value = message.value;
         }
       }
 
