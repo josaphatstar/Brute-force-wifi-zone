@@ -40,7 +40,6 @@ export default defineContentScript({
       box-sizing: border-box !important;
     `;
 
-    // 3. Pastille informative DevTools (tag, id, dimensions)
     const pillTag = document.createElement('div');
     pillTag.id = '__devtools-pill-tag';
     pillTag.style.cssText = `
@@ -161,7 +160,6 @@ export default defineContentScript({
       overlay.style.setProperty('display', 'block', 'important');
     });
 
-    // 7. Sortie de l'élément
     document.addEventListener('mouseout', (event) => {
       if (!isInspecting) return;
       const target = event.target as HTMLElement;
@@ -172,9 +170,8 @@ export default defineContentScript({
       }
     });
 
-    // 8. Clic : validation ou alerte rouge de refus
     document.addEventListener('click', (event) => {
-      if (!isInspecting || !hoveredElement) return;
+      if (!isInspecting) return;
 
       const target = event.target as HTMLElement;
       if (!target || target === overlay || overlay.contains(target)) return;
@@ -182,13 +179,15 @@ export default defineContentScript({
       event.preventDefault();
       event.stopPropagation();
 
-      // Si l'utilisateur clique sur autre chose qu'un input (ex: un h1, un div, etc.)
-      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+      const isButtonInput =
+        target.tagName === 'INPUT' &&
+        ['submit', 'button', 'reset', 'image'].includes((target as HTMLInputElement).type.toLowerCase());
+
+      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || isButtonInput) {
         triggerSelectionError("Sélection invalide : veuillez choisir un champ de saisie");
         return;
       }
 
-      // C'est un vrai champ de saisie ! Succès vert émeraude
       if (selectedElement) {
         selectedElement.style.removeProperty('border-color');
         selectedElement.style.removeProperty('box-shadow');
