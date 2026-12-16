@@ -16,7 +16,7 @@ async function testFill() {
   action: 'TEST_FILL',
   selector: currentField.value.selector,
   value: 'BONJOUR',
-});
+}); 
 
 }
 </script>
