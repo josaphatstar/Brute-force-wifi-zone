@@ -13,7 +13,7 @@ async function testFill() {
   if (!tab?.id) return;
 
   await browser.tabs.sendMessage(tab.id, {
-  action: 'TEST_FILL',
+  action: 'TEST__FILL_FIELD_',
   selector: currentField.value.selector,
   value: 'BONJOUR',
 }); 
