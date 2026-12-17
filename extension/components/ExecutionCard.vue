@@ -17,7 +17,6 @@ async function testFill() {
   selector: currentField.value.selector,
   value: 'BONJOUR',
 }); 
-
 }
 </script>
 
