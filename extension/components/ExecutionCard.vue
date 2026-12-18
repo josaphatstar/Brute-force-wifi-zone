@@ -1,7 +1,11 @@
 <script setup lang="ts">
-  import { usePattern } from '@/composables/usePattern';
+import { usePattern } from '@/composables/usePattern';
+import { ref } from 'vue';
 
-const { currentField } = usePattern();
+const { currentField, firstCombination, previewCombinations } = usePattern();
+
+const combinationIndex = ref(0);
+const testValue = ref('');
 
 async function testFill() {
 
@@ -15,14 +19,18 @@ async function testFill() {
   await browser.tabs.sendMessage(tab.id, {
   action: 'TEST_FILL',
   selector: currentField.value.selector,
-  value: testValue.value,
+  value: previewCombinations.value[combinationIndex.value],
 });
+
+// Avancer uniquement après l'envoi réussi
+if (previewCombinations.value.length > 0) {
+  combinationIndex.value =
+    (combinationIndex.value + 1) % previewCombinations.value.length;
+}
+  
+
 }
 
-
-import { ref } from 'vue';
-
-const testValue = ref('');
 </script>
 
 <template>
@@ -33,6 +41,11 @@ const testValue = ref('');
       type="text"
       placeholder="Valeur à tester"
     />
+
+    <p class="status-text">
+      Valeur générée : {{ firstCombination }}
+    </p>
+
     <button
       class="btn-run"
       type="button"

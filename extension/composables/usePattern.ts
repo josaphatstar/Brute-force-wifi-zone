@@ -60,6 +60,28 @@ const maskPreview = computed(() => {
     .join(' ');
 });
 
+const firstCombination = computed(() => {
+  return positions.value
+    .map(pos => pos.type === 'fixed' ? pos.val : pos.val[0] ?? '')
+    .join('');
+});
+
+const previewCombinations = computed(() => {
+  let results = [''];
+
+  for (const pos of positions.value) {
+    const chars = pos.type === 'fixed'
+      ? [pos.val]
+      : pos.val.split('');
+
+    results = results
+      .flatMap(prefix => chars.map(char => prefix + char))
+      .slice(0, 5);
+  }
+
+  return positions.value.length ? results : [];
+});
+
 const totalCombinations = computed(() => {
   if (positions.value.length === 0) return 0;
   return positions.value.reduce((total, p) => total * p.count, 1);
@@ -115,6 +137,8 @@ export function usePattern() {
     positions,
     hasTarget,
     maskPreview,
+    firstCombination,
+    previewCombinations,
     totalCombinations,
     estimatedTime,
     MAX_FIELDS,
