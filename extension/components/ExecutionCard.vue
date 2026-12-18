@@ -15,14 +15,24 @@ async function testFill() {
   await browser.tabs.sendMessage(tab.id, {
   action: 'TEST_FILL',
   selector: currentField.value.selector,
-  value: 'BONJOUR MOI',
+  value: testValue.value,
 });
 }
+
+
+import { ref } from 'vue';
+
+const testValue = ref('');
 </script>
 
 <template>
   <div class="execution-section">
     <span class="section-title">CONTRÔLE D'EXÉCUTION</span>
+    <input
+      v-model="testValue"
+      type="text"
+      placeholder="Valeur à tester"
+    />
     <button
       class="btn-run"
       type="button"
