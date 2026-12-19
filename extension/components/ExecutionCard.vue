@@ -51,7 +51,7 @@ function startExecution() {
           {{ executionStatus === 'paused' ? 'Reprendre' : 'Pause' }}
         </button>
 
-        <button class="btn-secondary" type="button" :disabled="!isRunning" @click="isRunning = false; executionStatus = 'idle'">  
+        <button class="btn-secondary" type="button" :disabled="executionStatus === 'idle'" @click="executionStatus = 'idle'">
           Arrêter
         </button>
       </div>

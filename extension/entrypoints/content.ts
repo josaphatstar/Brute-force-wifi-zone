@@ -131,14 +131,6 @@ export default defineContentScript({
         }
       }
 
-      if (message.action === 'TEST_FILL') {
-        const element = document.querySelector(message.selector);
-
-        if (element instanceof HTMLInputElement) {
-          element.value = message.value;
-        }
-      }
-
     });
 
     // 6. Survol universel de tous les éléments
@@ -240,5 +232,26 @@ export default defineContentScript({
         browser.runtime.sendMessage({ action: 'STOP_INSPECT' });
       }
     });
+
+    // 10. Remplissage de champ
+    function fillField(selector: string, value: string): boolean {
+      const element = document.querySelector(selector);
+
+      if (!(element instanceof HTMLInputElement)) {
+        return false;
+      }
+
+    element.value = value;
+
+    element.dispatchEvent(
+      new Event('input', { bubbles: true })
+    );
+
+    element.dispatchEvent(
+      new Event('change', { bubbles: true })
+    );
+
+    return true;
+  }
   },
 });
