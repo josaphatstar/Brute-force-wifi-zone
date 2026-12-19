@@ -4,18 +4,19 @@ import { usePattern } from '@/composables/usePattern';
 const {
   totalCombinations,
   estimatedTime,
-  firstCombination,
-  previewCombinations,
 } = usePattern();
 </script>
 
 <template>
   <div class="analysis-section">
     <span class="section-title">ANALYSE COMBINATOIRE</span>
+
     <div class="metrics-grid">
       <div class="metric-tile">
         <span class="metric-label">Combinaisons valides</span>
-        <span class="metric-val">{{ totalCombinations.toLocaleString('fr-FR') }}</span>
+        <span class="metric-val">
+          {{ totalCombinations.toLocaleString('fr-FR') }}
+        </span>
       </div>
 
       <div class="metric-tile">
@@ -23,25 +24,6 @@ const {
         <span class="metric-val">{{ estimatedTime }}</span>
       </div>
     </div>
-
-
-    <div class="metric-tile">
-      <span class="metric-label">Première combinaison</span>
-      <span class="metric-val">{{ firstCombination }}</span>
-    </div>
-
-    <div class="metric-tile">
-      <span class="metric-label">Aperçu des combinaisons</span>
-
-      <span
-        v-for="(combination, index) in previewCombinations"
-        :key="index"
-        class="metric-val"
-      >
-        {{ combination }}
-      </span>
-    </div>
-    
   </div>
 </template>
 
