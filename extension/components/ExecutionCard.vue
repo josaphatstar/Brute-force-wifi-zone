@@ -1,5 +1,12 @@
 <script setup lang="ts">
-// La logique du moteur d'exécution sera ajoutée ici.
+  import { ref } from 'vue';
+
+  const isRunning = ref(false);
+
+  function startExecution() {
+    isRunning.value = true;
+    console.log('Moteur actif :', isRunning.value);
+  }
 </script>
 
 <template>
@@ -10,11 +17,13 @@
 
       <!-- Statut -->
       <div class="status-row">
-        <span class="status-text">Prêt à tester</span>
+        <span class="status-text">
+          {{ isRunning ? 'Exécution en cours' : 'Prêt à tester' }}
+        </span>
 
         <span class="status-badge">
           <span class="status-dot"></span>
-          <span>EN ATTENTE</span>
+          <span>{{ isRunning ? 'EN COURS' : 'EN ATTENTE' }}</span>
         </span>
       </div>
 
@@ -30,15 +39,15 @@
 
       <!-- Boutons de contrôle -->
       <div class="actions-row">
-        <button class="btn-run" type="button">
+        <button class="btn-run" type="button" @click="startExecution">
           Démarrer
         </button>
 
-        <button class="btn-secondary" type="button" disabled>
+        <button class="btn-secondary" :disabled="!isRunning">
           Pause
         </button>
 
-        <button class="btn-secondary" type="button" disabled>
+        <button class="btn-secondary" :disabled="!isRunning" @click="isRunning = false">
           Arrêter
         </button>
       </div>
