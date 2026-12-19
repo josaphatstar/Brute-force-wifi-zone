@@ -1,12 +1,16 @@
 <script setup lang="ts">
-  import { ref } from 'vue';
+import { ref } from 'vue';
 
-  const isRunning = ref(false);
+const isRunning = ref(false);
 
-  function startExecution() {
-    isRunning.value = true;
-    console.log('Moteur actif :', isRunning.value);
-  }
+type ExecutionStatus = 'idle' | 'running' | 'paused' | 'completed' | 'error';
+
+const executionStatus = ref<ExecutionStatus>('idle');
+
+function startExecution() {
+  isRunning.value = true;
+  executionStatus.value = 'running';
+}
 </script>
 
 <template>
@@ -23,7 +27,7 @@
 
         <span class="status-badge">
           <span class="status-dot"></span>
-          <span>{{ isRunning ? 'EN COURS' : 'EN ATTENTE' }}</span>
+          <span> {{ executionStatus === 'running' ? 'EN COURS' : executionStatus === 'paused' ? 'EN PAUSE' : 'EN ATTENTE' }} </span>
         </span>
       </div>
 
@@ -42,12 +46,12 @@
         <button class="btn-run" type="button" @click="startExecution">
           Démarrer
         </button>
-
-        <button class="btn-secondary" :disabled="!isRunning">
-          Pause
+        
+        <button class="btn-secondary" type="button" :disabled="!['running', 'paused'].includes(executionStatus)" @click="executionStatus = executionStatus === 'running' ? 'paused' : 'running'">
+          {{ executionStatus === 'paused' ? 'Reprendre' : 'Pause' }}
         </button>
 
-        <button class="btn-secondary" :disabled="!isRunning" @click="isRunning = false">
+        <button class="btn-secondary" type="button" :disabled="!isRunning" @click="isRunning = false; executionStatus = 'idle'">  
           Arrêter
         </button>
       </div>
