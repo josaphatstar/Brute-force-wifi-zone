@@ -1,15 +1,47 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-
-const isRunning = ref(false);
+import { ref, computed } from 'vue';
+import { usePattern } from '@/composables/usePattern';
 
 type ExecutionStatus = 'idle' | 'running' | 'paused' | 'completed' | 'error';
 
+const { currentField } = usePattern();
+const executionId = ref(0);
 const executionStatus = ref<ExecutionStatus>('idle');
+const isRunning = computed(() => executionStatus.value === 'running');
 
-function startExecution() {
-  isRunning.value = true;
+
+async function startExecution() {
+  const currentExecutionId = ++executionId.value;
+
+  if (!currentField.value.selector) return;
+
+  const [tab] = await browser.tabs.query({
+    active: true,
+    lastFocusedWindow: true,
+  });
+
+  if (!tab?.id) return;
+
   executionStatus.value = 'running';
+
+  try {
+    const response = await browser.tabs.sendMessage(tab.id, {
+      action: 'FILL_FIELD',
+      selector: currentField.value.selector,
+      value: 'DEMO123',
+    });
+    if ((executionStatus.value as ExecutionStatus) === 'idle') return;
+
+    if (response?.success) {
+      executionStatus.value = 'completed';
+    } else {
+      executionStatus.value = 'error';
+    }
+  } catch (error) {
+      if ((executionStatus.value as ExecutionStatus) === 'idle') return;
+      console.error('Erreur de remplissage :', error);
+      executionStatus.value = 'error';
+  }
 }
 </script>
 
@@ -22,12 +54,31 @@ function startExecution() {
       <!-- Statut -->
       <div class="status-row">
         <span class="status-text">
-          {{ isRunning ? 'Exécution en cours' : 'Prêt à tester' }}
+          {{
+            {
+              idle: 'Prêt à tester',
+              running: 'Exécution en cours',
+              paused: 'Exécution en pause',
+              completed: 'Opération terminée',
+              error: 'Une erreur est survenue'
+            }[executionStatus]
+          }}
         </span>
 
         <span class="status-badge">
           <span class="status-dot"></span>
-          <span> {{ executionStatus === 'running' ? 'EN COURS' : executionStatus === 'paused' ? 'EN PAUSE' : 'EN ATTENTE' }} </span>
+          <span>
+            {{
+              {
+                idle: 'EN ATTENTE',
+                running: 'EN COURS',
+                paused: 'EN PAUSE',
+                completed: 'TERMINÉ',
+                error: 'ERREUR'
+              }[executionStatus]
+            }}
+          </span>
+
         </span>
       </div>
 
@@ -43,7 +94,7 @@ function startExecution() {
 
       <!-- Boutons de contrôle -->
       <div class="actions-row">
-        <button class="btn-run" type="button" @click="startExecution">
+        <button class="btn-run" type="button" @click="startExecution" :disabled="executionStatus === 'running' || executionStatus === 'paused'">
           Démarrer
         </button>
         
@@ -51,7 +102,7 @@ function startExecution() {
           {{ executionStatus === 'paused' ? 'Reprendre' : 'Pause' }}
         </button>
 
-        <button class="btn-secondary" type="button" :disabled="executionStatus === 'idle'" @click="executionStatus = 'idle'">
+        <button class="btn-secondary" type="button" :disabled="executionStatus === 'idle'" @click="executionId ++; executionStatus = 'idle'">
           Arrêter
         </button>
       </div>

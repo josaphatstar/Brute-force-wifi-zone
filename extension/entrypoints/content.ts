@@ -131,6 +131,17 @@ export default defineContentScript({
         }
       }
 
+      if (message.action === 'FILL_FIELD') {
+        if (typeof message.selector !== 'string' ||
+            typeof message.value !== 'string') {
+          return;
+        }
+
+        const success = fillField(message.selector, message.value);
+
+        return  Promise.resolve({ success });  
+      }
+
     });
 
     // 6. Survol universel de tous les éléments
@@ -241,17 +252,29 @@ export default defineContentScript({
         return false;
       }
 
-    element.value = value;
+      element.value = value;
 
-    element.dispatchEvent(
-      new Event('input', { bubbles: true })
-    );
+      element.dispatchEvent(
+        new Event('input', { bubbles: true })
+      );
 
-    element.dispatchEvent(
-      new Event('change', { bubbles: true })
-    );
+      element.dispatchEvent(
+        new Event('change', { bubbles: true })
+      );
 
-    return true;
-  }
+      return true;
+    }
+
+    function submitTestForm(selector: string): boolean {
+      const form = document.querySelector(selector);
+
+      if (!(form instanceof HTMLFormElement)) {
+        return false;
+      }
+
+      form.requestSubmit();
+
+      return true;
+    }
   },
 });
