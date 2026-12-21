@@ -28,7 +28,9 @@ async function startExecution() {
     const response = await browser.tabs.sendMessage(tab.id, {
       action: 'FILL_FIELD',
       selector: currentField.value.selector,
-      value: 'DEMO123',
+      value: currentField.value.positions
+      .map(pos => pos.type === 'fixed' ? pos.val : pos.val[0] ?? '')
+      .join(''),
     });
     if ((executionStatus.value as ExecutionStatus) === 'idle') return;
 

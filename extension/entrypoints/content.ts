@@ -133,7 +133,7 @@ export default defineContentScript({
 
       if (message.action === 'FILL_FIELD') {
         if (typeof message.selector !== 'string' ||
-            typeof message.value !== 'string') {
+            typeof message.value !== 'string') {  
           return;
         }
 
@@ -244,7 +244,7 @@ export default defineContentScript({
       }
     });
 
-    // 10. Remplissage de champ
+    // Remplissage de champ
     function fillField(selector: string, value: string): boolean {
       const element = document.querySelector(selector);
 
@@ -265,16 +265,15 @@ export default defineContentScript({
       return true;
     }
 
-    function submitTestForm(selector: string): boolean {
-      const form = document.querySelector(selector);
+    // Gestion du remplissage et de la soumission
+    function findForm(selector: string): HTMLFormElement | null {
+      const input = document.querySelector(selector);
 
-      if (!(form instanceof HTMLFormElement)) {
-        return false;
+      if (!(input instanceof HTMLInputElement)) {
+        return null;
       }
 
-      form.requestSubmit();
-
-      return true;
+      return input.form;
     }
   },
 });
