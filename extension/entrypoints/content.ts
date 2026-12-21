@@ -244,7 +244,7 @@ export default defineContentScript({
       }
     });
 
-    // Remplissage de champ
+    // Remplissage des inputs
     function fillField(selector: string, value: string): boolean {
       const element = document.querySelector(selector);
 
@@ -265,7 +265,7 @@ export default defineContentScript({
       return true;
     }
 
-    // Gestion du remplissage et de la soumission
+    // Identifier le formulaire de l'input
     function findForm(selector: string): HTMLFormElement | null {
       const input = document.querySelector(selector);
 
@@ -274,6 +274,23 @@ export default defineContentScript({
       }
 
       return input.form;
+    }
+
+    // Soumettre le formulaire
+    function submitLocalForm(selector: string): boolean {
+      if (window.location.protocol !== 'file:') {
+        return false;
+      }
+
+      const form = findForm(selector);
+
+      if (!form) {
+        return false;
+      }
+
+      form.requestSubmit();
+
+      return true;
     }
   },
 });
