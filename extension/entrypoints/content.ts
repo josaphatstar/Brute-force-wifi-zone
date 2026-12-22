@@ -142,6 +142,16 @@ export default defineContentScript({
         return  Promise.resolve({ success });  
       }
 
+      if (message.action === 'SUBMIT_LOCAL_FORM') {
+          if (typeof message.selector !== 'string') {
+            return Promise.resolve({ success: false });
+          }
+
+          const success = submitLocalForm(message.selector);
+
+          return Promise.resolve({ success });
+        }
+
     });
 
     // 6. Survol universel de tous les éléments

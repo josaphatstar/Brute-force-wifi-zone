@@ -24,25 +24,32 @@ async function startExecution() {
 
   executionStatus.value = 'running';
 
-  try {
-    const response = await browser.tabs.sendMessage(tab.id, {
-      action: 'FILL_FIELD',
-      selector: currentField.value.selector,
-      value: currentField.value.positions
-      .map(pos => pos.type === 'fixed' ? pos.val : pos.val[0] ?? '')
-      .join(''),
-    });
-    if ((executionStatus.value as ExecutionStatus) === 'idle') return;
-
-    if (response?.success) {
-      executionStatus.value = 'completed';
-    } else {
-      executionStatus.value = 'error';
-    }
-  } catch (error) {
+    try {
+      const response = await browser.tabs.sendMessage(tab.id, {
+        action: 'FILL_FIELD',
+        selector: currentField.value.selector,
+        value: currentField.value.positions
+        .map(pos => pos.type === 'fixed' ? pos.val : pos.val[0] ?? '')
+        .join(''),
+      });
       if ((executionStatus.value as ExecutionStatus) === 'idle') return;
-      console.error('Erreur de remplissage :', error);
-      executionStatus.value = 'error';
+
+      if (response?.success) {
+        const submitResponse = await browser.tabs.sendMessage(tab.id, {
+          action: 'SUBMIT_LOCAL_FORM',
+          selector: currentField.value.selector,
+        });
+
+        executionStatus.value = submitResponse?.success
+          ? 'completed'
+          : 'error';
+        } else {
+    executionStatus.value = 'error';
+    }
+
+  } catch (error) {
+    console.error('Erreur pendant l’exécution :', error);
+    executionStatus.value = 'error';
   }
 }
 </script>
