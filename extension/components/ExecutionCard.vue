@@ -49,6 +49,7 @@ async function startExecution() {
 
   } catch (error) {
     console.error('Erreur pendant l’exécution :', error);
+    
     executionStatus.value = 'error';
   }
 }
