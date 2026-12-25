@@ -10,7 +10,7 @@ const executionStatus = ref<ExecutionStatus>('idle');
 const isRunning = computed(() => executionStatus.value === 'running');
 
 const currentCombinationIndex = ref(0);
-const totalCombinationsToProcess = ref(2);    
+const totalCombinationsToProcess = ref(2);  
 
 
 async function startExecution() {
@@ -56,14 +56,6 @@ async function startExecution() {
     executionStatus.value = 'error';
   }
 }
-
-const progress = computed(() => {
-  if (totalCombinationsToProcess.value === 0) return 0;
-
-  return Math.round(
-    (currentCombinationIndex.value / totalCombinationsToProcess.value) * 100
-  );
-});
 </script>
 
 <template>
@@ -106,11 +98,11 @@ const progress = computed(() => {
       <!-- Progression -->
       <div class="progress-heading">
         <span>Progression</span>
-        <span class="progress-percent">{{ progress }}%</span>   
+        <span class="progress-percent">0%</span>
       </div>
 
       <div class="progress-track">
-        <div class="progress-bar" :style="{ width: `${progress}%` }"></div>
+        <div class="progress-bar" style="width: 0%;"></div>
       </div>
 
       <!-- Boutons de contrôle -->
