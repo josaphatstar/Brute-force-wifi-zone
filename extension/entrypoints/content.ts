@@ -288,9 +288,6 @@ export default defineContentScript({
 
     // Soumettre le formulaire
     function submitLocalForm(selector: string): boolean {
-      if (window.location.protocol !== 'file:') {
-        return false;
-      }
 
       const form = findForm(selector);
 
