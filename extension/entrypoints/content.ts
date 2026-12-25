@@ -275,7 +275,7 @@ export default defineContentScript({
       return true;
     }
 
-    // Identifier le formulaire des inputs
+    // Identifier le formulaire des inputs            
     function findForm(selector: string): HTMLFormElement | null {
       const input = document.querySelector(selector);
 
