@@ -4,6 +4,7 @@ import { usePattern } from '@/composables/usePattern';
 
 type ExecutionStatus = 'idle' | 'running' | 'paused' | 'completed' | 'error';
 
+
 const { currentField } = usePattern();
 const executionId = ref(0);
 const executionStatus = ref<ExecutionStatus>('idle');
