@@ -4,7 +4,7 @@
 
   type ExecutionStatus = 'idle' | 'running' | 'paused' | 'completed' | 'error';
 
-  const { currentField } = usePattern();
+  const { fields } = usePattern();
   const executionId = ref(0);
   const executionStatus = ref<ExecutionStatus>('idle');
   const isRunning = computed(() => executionStatus.value === 'running');
@@ -12,8 +12,9 @@
 
   async function startExecution() {
     const currentExecutionId = ++executionId.value;
+    const targetFields = fields.value.filter(f => f.selector !== '');
 
-    if (!currentField.value.selector) return;
+    if (targetFields.length === 0) return;
 
     const [tab] = await browser.tabs.query({
       active: true,
@@ -24,33 +25,36 @@
 
     executionStatus.value = 'running';
 
-      try {
+    try {
+      for (const field of targetFields) {
+        const value = field.positions
+          .map(pos => pos.type === 'fixed' ? pos.val : pos.val[0] ?? '')
+          .join('');
+
         const response = await browser.tabs.sendMessage(tab.id, {
           action: 'FILL_FIELD',
-          selector: currentField.value.selector,
-          value: currentField.value.positions
-          .map(pos => pos.type === 'fixed' ? pos.val : pos.val[0] ?? '')
-          .join(''),
+          selector: field.selector,
+          value,
         });
-        
-        if ((executionStatus.value as ExecutionStatus) === 'idle') return;
 
-        if (response?.success) {
-          const submitResponse = await browser.tabs.sendMessage(tab.id, {
-            action: 'SUBMIT_LOCAL_FORM',
-            selector: currentField.value.selector,
-          });
+        if (currentExecutionId !== executionId.value || (executionStatus.value as ExecutionStatus) === 'idle') return;
 
-          executionStatus.value = submitResponse?.success
-            ? 'completed'
-            : 'error';
-          } else {
-      executionStatus.value = 'error';
+        if (!response?.success) {
+          executionStatus.value = 'error';
+          return;
+        }
       }
 
+      const submitResponse = await browser.tabs.sendMessage(tab.id, {
+        action: 'SUBMIT_LOCAL_FORM',
+        selector: targetFields[0]!.selector,
+      });
+
+      executionStatus.value = submitResponse?.success
+        ? 'completed'
+        : 'error';
     } catch (error) {
       console.error('Erreur pendant l’exécution :', error);
-      
       executionStatus.value = 'error';
     }
   }
